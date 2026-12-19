@@ -35,7 +35,7 @@ test("Crimea source links, exact product, no green promotion and independent exp
   await page.goto("/?city=ru-simferopol");
   await page.getByRole("button", { name: "АИ-95", exact: true }).tap();
   const summary = page.locator(".summary");
-  await expect(summary).toContainText("отметок 1");
+  await expect(summary).toContainText("АИ-95 · наличие отмечали на 1 АЗС");
   await expect(page.getByRole("link", { name: "Карта АТАН" })).toHaveAttribute(
     "href",
     "https://fuel-status.atan.ru/map?fuel=a95",
@@ -48,7 +48,7 @@ test("Crimea source links, exact product, no green promotion and independent exp
   )
     await page.locator(".toggle").tap();
   await expect(page.locator(".station").first()).toContainText(
-    "Отмечали наличие",
+    "АИ-95 · отмечали наличие",
   );
   await page.locator(".station").first().tap();
   await expect(page.getByText("Карточка Минтопэнерго")).toHaveAttribute(
@@ -56,13 +56,16 @@ test("Crimea source links, exact product, no green promotion and independent exp
     /azsId=b2fa2a8f/,
   );
   await expect(page.locator("article .externalNote")).toContainText(
-    "прошлая отметка",
+    "Автоматическая отметка",
   );
   await expect(page.locator("article .AVAILABLE")).toHaveCount(0);
+  await expect(page.locator("article .UNKNOWN")).toHaveCount(0);
+  await expect(page.locator("article time")).toContainText("15 мин назад");
   await expect(page.locator("article .externalNote")).toHaveCount(0, {
     timeout: 8500,
   });
   await page.getByRole("button", { name: "АИ-92", exact: true }).tap();
+  await expect(page.locator("article .UNKNOWN")).toHaveCount(1);
   await expect(page.getByRole("link", { name: "Карта АТАН" })).toHaveAttribute(
     "href",
     "https://fuel-status.atan.ru/map?fuel=a92",

@@ -450,9 +450,19 @@ strong {
 }
 .externalNote {
   background: var(--soft);
+  border-left: 3px solid #d6982c;
   margin: 6px 0;
   border-radius: 9px;
   padding: 6px 9px;
+}
+.externalNote[data-reported="false"] {
+  border-color: #9ca9ba;
+}
+.externalNote time {
+  display: block;
+  font-variant-numeric: tabular-nums;
+  margin: 2px 0;
+  color: var(--muted);
 }
 .externalNote div,
 .noteBy {

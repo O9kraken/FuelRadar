@@ -265,7 +265,10 @@ export function Explorer({
       new URLSearchParams(location.search).get("station") ||
       undefined,
   );
-  const [list, showList] = useState(false);
+  const [list, showList] = useState(
+    () =>
+      !selected && new URLSearchParams(location.search).get("view") === "list",
+  );
   const [pageSize, setPageSize] = useState(32);
   const [failed, fail] = useState(false);
   const [filter, filtering] = useState(false);
@@ -309,6 +312,9 @@ export function Explorer({
     !!index.notes && !index.demo && state === "ready",
   );
   const origin = user || city.center;
+  const positiveNotes = visible.filter(
+    (s) => s.status === "UNKNOWN" && notes.get(s.id)?.reported,
+  ).length;
   const matches = useMemo(() => {
     const byTrust = (p: Place) =>
       p.status === "AVAILABLE"
@@ -317,9 +323,11 @@ export function Explorer({
           ? 1
           : p.status === "LOW_STOCK"
             ? 2
-            : ["UNKNOWN", "STALE"].includes(p.status)
+            : p.status === "UNKNOWN" && notes.has(p.id)
               ? 3
-              : 4;
+              : ["UNKNOWN", "STALE"].includes(p.status)
+                ? 4
+                : 5;
     return visible
       .filter((p) => {
         const [x, y] = p.point;
@@ -337,7 +345,13 @@ export function Explorer({
       .sort(
         (a, b) =>
           byTrust(a) - byTrust(b) ||
-          Number(notes.has(b.id)) - Number(notes.has(a.id)) ||
+          (a.status === "UNKNOWN" && b.status === "UNKNOWN"
+            ? Number(!!notes.get(b.id)?.reported) -
+                Number(!!notes.get(a.id)?.reported) ||
+              Number(notes.has(b.id)) - Number(notes.has(a.id)) ||
+              (notes.get(a.id)?.ageMinutes ?? 0) -
+                (notes.get(b.id)?.ageMinutes ?? 0)
+            : 0) ||
           distance(origin, a.point) - distance(origin, b.point),
       );
   }, [visible, stars, starred, query, box, only, range, user, origin, notes]);
@@ -494,8 +508,11 @@ export function Explorer({
           ? "Выберите вид топлива"
           : available
             ? available + " подтверждено из " + city.count + " АЗС"
-            : notes.size
-              ? "Продажа не подтверждена · отметок " + notes.size
+            : positiveNotes
+              ? liveFuel?.name +
+                " · наличие отмечали на " +
+                positiveNotes +
+                " АЗС"
               : "Сейчас нет подтверждённых данных";
   const listOpen = list || (failed && !p);
   const star = p && stars.includes(p.id);
@@ -531,7 +548,9 @@ export function Explorer({
           </button>
         )}
       </div>
-      <StatusLine p={p} city={city} />
+      {!(p.status === "UNKNOWN" && notes.has(p.id)) && (
+        <StatusLine p={p} city={city} />
+      )}
       <div className="address">{p.address}</div>
       <Note note={notes.get(p.id)} city={city} detail />
       {changed && (
@@ -809,7 +828,8 @@ export function Explorer({
               <div>
                 <strong>{statusText}</strong>
                 <small>
-                  {city.count} АЗС · {direct} с прямой связью ·{" "}
+                  {city.count} АЗС ·{" "}
+                  {direct > 0 ? direct + " с прямой связью · " : ""}каталог от{" "}
                   {city.date.split("-").reverse().join(".")}
                 </small>
               </div>
@@ -846,7 +866,7 @@ export function Explorer({
                   >
                     Где бензин
                   </a>{" "}
-                  · прошлые отметки по городу
+                  · без подтверждения АЗС
                   {!listOpen && (
                     <button className="link" onClick={() => showList(true)}>
                       Показать список
@@ -877,7 +897,9 @@ export function Explorer({
                   <div>
                     <strong>{s.name}</strong>
                     <span className="address">{s.address}</span>
-                    {fuel && <StatusLine p={s} city={city} />}
+                    {fuel && !(s.status === "UNKNOWN" && notes.has(s.id)) && (
+                      <StatusLine p={s} city={city} />
+                    )}
                     <Note city={city} note={notes.get(s.id)} />
                   </div>
                   {user && (

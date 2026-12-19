@@ -9,11 +9,12 @@ type Feed = {
   notes: FuelNote[];
   server_time: string;
 };
-const empty = new Map<string, FuelNote>();
+type TimedNote = FuelNote & { ageMinutes: number };
+const empty = new Map<string, TimedNote>();
 export function useNotes(city: City, fuel: string, enabled: boolean) {
   const [data, set] = useState<{
     key: string;
-    notes: Map<string, FuelNote>;
+    notes: Map<string, TimedNote>;
     failed?: boolean;
   }>();
   const key = city.id + ":" + fuel;
@@ -66,7 +67,7 @@ export function useNotes(city: City, fuel: string, enabled: boolean) {
               load();
               return;
             }
-            const notes = new Map<string, FuelNote>();
+            const notes = new Map<string, TimedNote>();
             for (const n of feed.notes) {
               const from = Date.parse(n.observed_at),
                 to = Date.parse(n.expires_at);
@@ -77,8 +78,9 @@ export function useNotes(city: City, fuel: string, enabled: boolean) {
                 !(from <= time && now < to && to <= from + 21600000)
               )
                 continue;
-              notes.set(n.station_id, n);
-              next = Math.min(next, to - now);
+              const ageMinutes = Math.floor((now - from) / 60000);
+              notes.set(n.station_id, { ...n, ageMinutes });
+              next = Math.min(next, to - now, 60000 - ((now - from) % 60000));
             }
             set({ key, notes });
             timer = setTimeout(update, next);
@@ -113,7 +115,7 @@ export function Note({
   city,
   detail = false,
 }: {
-  note?: FuelNote;
+  note?: TimedNote;
   city: City;
   detail?: boolean;
 }) {
@@ -125,18 +127,39 @@ export function Note({
     month: "2-digit",
     timeZone: city.timezone,
   });
-  const label = note.reported ? "Отмечали наличие" : "Отмечали отсутствие";
+  const grade = city.fuels.find((f) => f.id === note.fuel_id)?.name;
+  const hours = Math.floor(note.ageMinutes / 60);
+  const minutes = note.ageMinutes % 60;
+  const age =
+    note.ageMinutes === 0
+      ? "менее минуты назад"
+      : [hours && hours + " ч", minutes && minutes + " мин"]
+          .filter(Boolean)
+          .join(" ") + " назад";
   const text = (
     <>
-      {label} · <time dateTime={note.observed_at}>{time}</time>
+      <strong>
+        {grade} · {note.reported ? "отмечали наличие" : "отмечали отсутствие"}
+      </strong>
+      <time dateTime={note.observed_at}>
+        {time} · {age}
+      </time>
     </>
   );
-  if (!detail) return <span className="externalNote">{text}</span>;
+  if (!detail)
+    return (
+      <span className="externalNote" data-reported={note.reported}>
+        {text}
+      </span>
+    );
   return (
-    <div className="externalNote">
+    <div className="externalNote" data-reported={note.reported}>
       {text}
       <div>
-        Это прошлая отметка. Перед поездкой уточните продажу и способ оплаты.
+        {note.origin === "parser"
+          ? "Автоматическая отметка."
+          : "Внешняя отметка."}{" "}
+        Перед поездкой уточните продажу и способ оплаты.
       </div>
       <a
         target="_blank"
