@@ -1,0 +1,2838 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "FuelRadar API",
+    "version": "0.1.0",
+    "description": "Сначала выберите регион и город из /api/v1/cities, затем топливо. При writable=false доступны только операции x-catalog-only=true, остальные функции возвращают 503. При events=false отмените SSE и опрашивайте API. Метка demo исключает использование данных для поездок. Контролируйте valid_until до показа рекомендаций."
+  },
+  "servers": [
+    {
+      "url": "/"
+    }
+  ],
+  "paths": {
+    "/health/live": {
+      "get": {
+        "operationId": "healthLive",
+        "summary": "Процесс отвечает",
+        "tags": [
+          "Состояние"
+        ],
+        "x-catalog-only": true,
+        "responses": {
+          "200": {
+            "description": "Успешный ответ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "ok"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "operationId": "healthReady",
+        "summary": "Готовность API",
+        "tags": [
+          "Состояние"
+        ],
+        "x-catalog-only": true,
+        "responses": {
+          "200": {
+            "description": "Успешный ответ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "demo": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "demo"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Хранилище недоступно.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/cities": {
+      "get": {
+        "operationId": "listCities",
+        "summary": "Доступные регионы, города и возможности сервера",
+        "tags": [
+          "Каталог"
+        ],
+        "x-catalog-only": true,
+        "responses": {
+          "200": {
+            "description": "Успешный ответ.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControl"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Index"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      }
+    },
+    "/api/v1/fuels": {
+      "get": {
+        "operationId": "listFuels",
+        "summary": "Продукты города",
+        "tags": [
+          "Каталог"
+        ],
+        "description": "Перечень вариантов поиска для города. Наличие каждого продукта подтверждается отдельно.",
+        "x-catalog-only": true,
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/City"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный ответ.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControl"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Fuel"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      }
+    },
+    "/api/v1/stations": {
+      "get": {
+        "operationId": "listStations",
+        "summary": "Список АЗС со статусами",
+        "tags": [
+          "Каталог"
+        ],
+        "x-catalog-only": true,
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/City"
+          },
+          {
+            "$ref": "#/components/parameters/Fuel"
+          },
+          {
+            "$ref": "#/components/parameters/Status"
+          },
+          {
+            "$ref": "#/components/parameters/Bbox"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Offset"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный ответ.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControl"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Snapshot"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      }
+    },
+    "/api/v1/stations/nearby": {
+      "get": {
+        "operationId": "nearbyStations",
+        "summary": "Сортировка АЗС по расстоянию по прямой",
+        "tags": [
+          "Каталог"
+        ],
+        "x-catalog-only": false,
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/City"
+          },
+          {
+            "$ref": "#/components/parameters/Fuel"
+          },
+          {
+            "$ref": "#/components/parameters/Status"
+          },
+          {
+            "$ref": "#/components/parameters/Bbox"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Offset"
+          },
+          {
+            "$ref": "#/components/parameters/Lat"
+          },
+          {
+            "$ref": "#/components/parameters/Lon"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный ответ.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControl"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Snapshot"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      }
+    },
+    "/api/v1/coverage": {
+      "get": {
+        "operationId": "getCoverage",
+        "summary": "Охват по городу и топливу",
+        "tags": [
+          "Каталог"
+        ],
+        "description": "Счётчик direct отражает список разрешённых идентификаторов. Число доступных АЗС передаётся в available.",
+        "x-catalog-only": true,
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/City"
+          },
+          {
+            "$ref": "#/components/parameters/Fuel"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный ответ.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControl"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Coverage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      }
+    },
+    "/api/v1/stations/{id}": {
+      "get": {
+        "operationId": "getStation",
+        "summary": "Данные АЗС и текущий статус",
+        "tags": [
+          "Каталог"
+        ],
+        "x-catalog-only": true,
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Station"
+          },
+          {
+            "$ref": "#/components/parameters/Fuel"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный ответ.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControl"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Place"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      }
+    },
+    "/api/v1/stations/{id}/status": {
+      "get": {
+        "operationId": "getStatus",
+        "summary": "Карточка со статусом выбранного топлива",
+        "tags": [
+          "Каталог"
+        ],
+        "x-catalog-only": false,
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Station"
+          },
+          {
+            "$ref": "#/components/parameters/Fuel"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный ответ.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControl"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Place"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      }
+    },
+    "/api/v1/stations/{id}/prices": {
+      "get": {
+        "operationId": "getPrice",
+        "summary": "Последняя актуальная цена",
+        "tags": [
+          "Каталог"
+        ],
+        "x-catalog-only": false,
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Station"
+          },
+          {
+            "$ref": "#/components/parameters/Fuel"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный ответ.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControl"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "price": {
+                      "$ref": "#/components/schemas/Price"
+                    }
+                  },
+                  "required": [
+                    "price"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      }
+    },
+    "/api/v1/stations/{id}/queue": {
+      "get": {
+        "operationId": "getQueue",
+        "summary": "Последнее актуальное время ожидания",
+        "tags": [
+          "Каталог"
+        ],
+        "x-catalog-only": false,
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Station"
+          },
+          {
+            "$ref": "#/components/parameters/Fuel"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный ответ.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControl"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "queue": {
+                      "$ref": "#/components/schemas/Queue"
+                    }
+                  },
+                  "required": [
+                    "queue"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      }
+    },
+    "/api/v1/recommendations": {
+      "post": {
+        "operationId": "recommend",
+        "summary": "До четырёх подтверждённых станций",
+        "tags": [
+          "Каталог"
+        ],
+        "description": "Сортировка по прямой от origin или центра города. Список может быть пустым.",
+        "x-catalog-only": false,
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecommendationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Успешный ответ.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControl"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Recommendations"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "413": {
+            "$ref": "#/components/responses/E413"
+          },
+          "415": {
+            "$ref": "#/components/responses/E415"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      }
+    },
+    "/api/v1/routes": {
+      "post": {
+        "operationId": "calculateRoute",
+        "summary": "Автомобильный маршрут по согласию водителя",
+        "tags": [
+          "Каталог"
+        ],
+        "description": "До 100 км по прямой. Цель — въезд, при его отсутствии точка АЗС. В демо маршрут отключён.",
+        "x-catalog-only": false,
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RouteRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Успешный ответ.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControl"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Route"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "413": {
+            "$ref": "#/components/responses/E413"
+          },
+          "415": {
+            "$ref": "#/components/responses/E415"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      }
+    },
+    "/api/v1/events": {
+      "get": {
+        "operationId": "events",
+        "summary": "Сигнал перечитать данные города",
+        "tags": [
+          "Каталог"
+        ],
+        "description": "SSE с data: refresh в рамках процесса. При переподключении запросить полный снимок. Клиент проверяет TTL независимо от потока и использует опрос при events=false.",
+        "x-catalog-only": false,
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/City"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный ответ.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControl"
+              }
+            },
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "data: refresh\n\n"
+              }
+            }
+          },
+          "204": {
+            "description": "Сервер с БД на Vercel отключает SSE. Используйте HTTP-опрос.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControl"
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      }
+    },
+    "/api/v1/reports": {
+      "post": {
+        "operationId": "submitReport",
+        "summary": "Сообщить об исходе заправки",
+        "tags": [
+          "Водитель"
+        ],
+        "description": "При отсутствии observed_at используется серверное время. Окно 300 секунд. Успешная покупка даёт максимум RECENTLY_REPORTED.",
+        "x-catalog-only": false,
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DriverReport"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Повтор события. Новая запись не создана.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControl"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "created": {
+                      "type": "boolean"
+                    },
+                    "decision": {
+                      "type": "string",
+                      "enum": [
+                        "accepted",
+                        "review"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "created",
+                    "decision"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Наблюдение записано.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControl"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "created": {
+                      "type": "boolean"
+                    },
+                    "decision": {
+                      "type": "string",
+                      "enum": [
+                        "accepted",
+                        "review"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "created",
+                    "decision"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "413": {
+            "$ref": "#/components/responses/E413"
+          },
+          "415": {
+            "$ref": "#/components/responses/E415"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      }
+    },
+    "/api/v1/reports/withdraw": {
+      "post": {
+        "operationId": "withdrawReport",
+        "summary": "Отозвать собственное сообщение",
+        "tags": [
+          "Водитель"
+        ],
+        "x-catalog-only": false,
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Withdrawal"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Успешный ответ.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControl"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "withdrawn": {
+                      "type": "boolean",
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "withdrawn"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "413": {
+            "$ref": "#/components/responses/E413"
+          },
+          "415": {
+            "$ref": "#/components/responses/E415"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      }
+    },
+    "/api/v1/operator/stations": {
+      "get": {
+        "operationId": "operatorStations",
+        "summary": "Свои станции, справочники и история",
+        "tags": [
+          "Оператор"
+        ],
+        "x-catalog-only": false,
+        "security": [
+          {
+            "Operator": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный ответ.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControl"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperatorOverview"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      }
+    },
+    "/api/v1/operator/status": {
+      "post": {
+        "operationId": "operatorStatus",
+        "summary": "Подтвердить состояние продажи вручную",
+        "tags": [
+          "Оператор"
+        ],
+        "description": "TTL 10 минут. CLOSED закрывает станцию по всем продуктам города.",
+        "x-catalog-only": false,
+        "security": [
+          {
+            "Operator": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Manual"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Наблюдение записано.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControl"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "valid_until": {
+                      "$ref": "#/components/schemas/Time"
+                    }
+                  },
+                  "required": [
+                    "valid_until"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "413": {
+            "$ref": "#/components/responses/E413"
+          },
+          "415": {
+            "$ref": "#/components/responses/E415"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      }
+    },
+    "/api/v1/ingest/partner": {
+      "post": {
+        "operationId": "ingestPartner",
+        "summary": "Принять подписанное свидетельство продажи",
+        "tags": [
+          "Оператор"
+        ],
+        "description": "Уникальный event_id на весь поток. Срок действия 120 секунд от observed_at. CLOSED действует по всем продуктам. Код 201 относится только к сохранению, публичный статус вычисляется при чтении.",
+        "x-catalog-only": false,
+        "security": [
+          {
+            "Partner": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Timestamp"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PartnerEvent"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Повтор события. Новая запись не создана.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControl"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "created": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "created"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Наблюдение записано.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControl"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "created": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "created"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "413": {
+            "$ref": "#/components/responses/E413"
+          },
+          "415": {
+            "$ref": "#/components/responses/E415"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/overview": {
+      "get": {
+        "operationId": "adminOverview",
+        "summary": "Источники, сообщения, карантин и аудит",
+        "tags": [
+          "Администрирование"
+        ],
+        "x-catalog-only": false,
+        "security": [
+          {
+            "Admin": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный ответ.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControl"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOverview"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        },
+        "parameters": [
+          {
+            "name": "reports_offset",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000,
+              "default": 0
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/reports": {
+      "post": {
+        "operationId": "moderateReport",
+        "summary": "Проверить или снять сообщение водителя",
+        "tags": [
+          "Администрирование"
+        ],
+        "x-catalog-only": false,
+        "security": [
+          {
+            "Admin": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Moderation"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Успешный ответ.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControl"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "ok"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "413": {
+            "$ref": "#/components/responses/E413"
+          },
+          "415": {
+            "$ref": "#/components/responses/E415"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/sources": {
+      "post": {
+        "operationId": "toggleSource",
+        "summary": "Переключить источник и обесценить старые события",
+        "tags": [
+          "Администрирование"
+        ],
+        "x-catalog-only": false,
+        "security": [
+          {
+            "Admin": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ToggleSource"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Успешный ответ.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControl"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "ok"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "413": {
+            "$ref": "#/components/responses/E413"
+          },
+          "415": {
+            "$ref": "#/components/responses/E415"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "parameters": {
+      "City": {
+        "name": "city",
+        "in": "query",
+        "required": true,
+        "schema": {
+          "$ref": "#/components/schemas/Id"
+        },
+        "description": "ID после выбора региона и города."
+      },
+      "Fuel": {
+        "name": "fuel",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "$ref": "#/components/schemas/Id"
+        },
+        "description": "ID продукта этого города. Без параметра fuel_id получает значение unspecified и наличие неизвестно."
+      },
+      "Station": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "$ref": "#/components/schemas/Id"
+        },
+        "description": "ID в каталоге FuelRadar."
+      },
+      "Bbox": {
+        "name": "bbox",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string"
+        },
+        "description": "west,south,east,north. Ширина и высота до 5° каждая, без пересечения 180-го меридиана."
+      },
+      "Status": {
+        "name": "status",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "$ref": "#/components/schemas/Status"
+        }
+      },
+      "Limit": {
+        "name": "limit",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2000,
+          "default": 2000
+        }
+      },
+      "Offset": {
+        "name": "offset",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000,
+          "default": 0
+        }
+      },
+      "Lat": {
+        "name": "lat",
+        "in": "query",
+        "required": true,
+        "schema": {
+          "type": "number",
+          "minimum": -90,
+          "maximum": 90
+        }
+      },
+      "Lon": {
+        "name": "lon",
+        "in": "query",
+        "required": true,
+        "schema": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
+        }
+      },
+      "Timestamp": {
+        "name": "X-Timestamp",
+        "in": "header",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "pattern": "^[0-9]{10}$"
+        },
+        "description": "Unix-секунды подписания. Допустимое отличие от API не более 60 секунд."
+      }
+    },
+    "securitySchemes": {
+      "Operator": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "OPERATOR_TOKEN, доступ к списку OPERATOR_STATIONS."
+      },
+      "Admin": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "ADMIN_TOKEN, модерация и управление источниками."
+      },
+      "Partner": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Signature",
+        "description": "HMAC-SHA256 строки X-Timestamp + точка + исходное JSON-тело (UTF-8). Передать 64 строчных шестнадцатеричных символа. Ключ PARTNER_SECRET хранить на сервере."
+      }
+    },
+    "headers": {
+      "RequestId": {
+        "description": "ID запроса к /api/v1.",
+        "schema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        }
+      },
+      "CacheControl": {
+        "schema": {
+          "type": "string",
+          "const": "no-store"
+        }
+      }
+    },
+    "responses": {
+      "E400": {
+        "description": "Ошибка схемы, марки топлива или прямоугольника.",
+        "headers": {
+          "X-Request-ID": {
+            "$ref": "#/components/headers/RequestId"
+          },
+          "Cache-Control": {
+            "$ref": "#/components/headers/CacheControl"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "E401": {
+        "description": "Отсутствует доступ или недействительна подпись.",
+        "headers": {
+          "X-Request-ID": {
+            "$ref": "#/components/headers/RequestId"
+          },
+          "Cache-Control": {
+            "$ref": "#/components/headers/CacheControl"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "E403": {
+        "description": "Нет права на станцию, запрос из другого сайта или запрет режима demo.",
+        "headers": {
+          "X-Request-ID": {
+            "$ref": "#/components/headers/RequestId"
+          },
+          "Cache-Control": {
+            "$ref": "#/components/headers/CacheControl"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "E404": {
+        "description": "Город, станция или отчёт не найдены.",
+        "headers": {
+          "X-Request-ID": {
+            "$ref": "#/components/headers/RequestId"
+          },
+          "Cache-Control": {
+            "$ref": "#/components/headers/CacheControl"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "E409": {
+        "description": "Источник отключён или событие предшествует сбросу (SOURCE_DISABLED), либо содержимое повтора изменилось (EVENT_CONFLICT).",
+        "headers": {
+          "X-Request-ID": {
+            "$ref": "#/components/headers/RequestId"
+          },
+          "Cache-Control": {
+            "$ref": "#/components/headers/CacheControl"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "E413": {
+        "description": "Тело запроса больше 16 КиБ.",
+        "headers": {
+          "X-Request-ID": {
+            "$ref": "#/components/headers/RequestId"
+          },
+          "Cache-Control": {
+            "$ref": "#/components/headers/CacheControl"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "E415": {
+        "description": "Требуется application/json.",
+        "headers": {
+          "X-Request-ID": {
+            "$ref": "#/components/headers/RequestId"
+          },
+          "Cache-Control": {
+            "$ref": "#/components/headers/CacheControl"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "E422": {
+        "description": "Время наблюдения вне допуска или маршрут за пределами зоны.",
+        "headers": {
+          "X-Request-ID": {
+            "$ref": "#/components/headers/RequestId"
+          },
+          "Cache-Control": {
+            "$ref": "#/components/headers/CacheControl"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "E429": {
+        "description": "Лимит запросов или повторный отчёт гостя.",
+        "headers": {
+          "X-Request-ID": {
+            "$ref": "#/components/headers/RequestId"
+          },
+          "Cache-Control": {
+            "$ref": "#/components/headers/CacheControl"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          },
+          "text/html": {
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "E503": {
+        "description": "Временный сбой сервиса, нет нужной интеграции или функция отключена в этом режиме.",
+        "headers": {
+          "X-Request-ID": {
+            "$ref": "#/components/headers/RequestId"
+          },
+          "Cache-Control": {
+            "$ref": "#/components/headers/CacheControl"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Id": {
+        "type": "string",
+        "pattern": "^[a-zA-Z0-9_-]{1,100}$"
+      },
+      "Time": {
+        "type": "string",
+        "format": "date-time",
+        "description": "Время UTC с суффиксом Z."
+      },
+      "Point": {
+        "type": "array",
+        "description": "WGS84, [долгота, широта].",
+        "prefixItems": [
+          {
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180
+          },
+          {
+            "type": "number",
+            "minimum": -90,
+            "maximum": 90
+          }
+        ],
+        "minItems": 2,
+        "maxItems": 2
+      },
+      "Fuel": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "City": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "name": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "region": {
+            "type": "string"
+          },
+          "timezone": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "center": {
+            "$ref": "#/components/schemas/Point"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "description": "Дата снимка каталога."
+          },
+          "source": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "fuels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Fuel"
+            },
+            "minItems": 1
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "country",
+          "region",
+          "timezone",
+          "currency",
+          "center",
+          "date",
+          "source",
+          "count",
+          "fuels"
+        ],
+        "additionalProperties": false
+      },
+      "Index": {
+        "type": "object",
+        "properties": {
+          "cities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/City"
+            }
+          },
+          "demo": {
+            "type": "boolean"
+          },
+          "routing": {
+            "type": "boolean",
+            "description": "Доступен серверный расчёт маршрутов при согласии водителя."
+          },
+          "writable": {
+            "type": "boolean",
+            "description": "В этом режиме доступны изменения при наличии прав."
+          },
+          "events": {
+            "type": "boolean",
+            "description": "Сервер поддерживает поток событий SSE."
+          }
+        },
+        "required": [
+          "cities",
+          "demo",
+          "routing",
+          "writable",
+          "events"
+        ],
+        "additionalProperties": false
+      },
+      "Status": {
+        "type": "string",
+        "enum": [
+          "AVAILABLE",
+          "RECENTLY_REPORTED",
+          "LOW_STOCK",
+          "OUT_OF_STOCK",
+          "SALE_SUSPENDED",
+          "CLOSED",
+          "CONFLICTING",
+          "STALE",
+          "UNKNOWN",
+          "NOT_OFFERED"
+        ]
+      },
+      "Source": {
+        "type": "string",
+        "enum": [
+          "operator",
+          "api",
+          "driver"
+        ]
+      },
+      "Outcome": {
+        "type": "string",
+        "enum": [
+          "success",
+          "empty",
+          "suspended",
+          "closed",
+          "other",
+          "unchecked"
+        ]
+      },
+      "Restrictions": {
+        "type": "object",
+        "properties": {
+          "max_liters": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9999
+          },
+          "corporate_only": {
+            "type": "boolean"
+          },
+          "payment": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 50
+          }
+        },
+        "additionalProperties": false
+      },
+      "Price": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "minor": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 999999,
+                "description": "Минимальные единицы валюты за литр."
+              },
+              "currency": {
+                "type": "string"
+              },
+              "valid_until": {
+                "$ref": "#/components/schemas/Time"
+              }
+            },
+            "required": [
+              "minor",
+              "currency",
+              "valid_until"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "Queue": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "minutes": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 180
+              },
+              "valid_until": {
+                "$ref": "#/components/schemas/Time"
+              }
+            },
+            "required": [
+              "minutes",
+              "valid_until"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "Station": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "name": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string"
+          },
+          "point": {
+            "$ref": "#/components/schemas/Point"
+          },
+          "entrance": {
+            "$ref": "#/components/schemas/Point"
+          },
+          "phone": {
+            "type": "string",
+            "pattern": "^\\+?[0-9 -]{5,22}$"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "address",
+          "point"
+        ],
+        "additionalProperties": false
+      },
+      "Place": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "name": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string"
+          },
+          "point": {
+            "$ref": "#/components/schemas/Point"
+          },
+          "entrance": {
+            "$ref": "#/components/schemas/Point"
+          },
+          "phone": {
+            "type": "string",
+            "pattern": "^\\+?[0-9 -]{5,22}$"
+          },
+          "station_id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "fuel_id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "status": {
+            "$ref": "#/components/schemas/Status"
+          },
+          "source_kind": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Source"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "observed_at": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "valid_until": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "server_time": {
+            "$ref": "#/components/schemas/Time"
+          },
+          "version": {
+            "type": "string",
+            "description": "Непрозрачная версия статуса, сравнивается на равенство."
+          },
+          "reason_codes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "restrictions": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Restrictions"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "price": {
+            "$ref": "#/components/schemas/Price"
+          },
+          "queue": {
+            "$ref": "#/components/schemas/Queue"
+          },
+          "inventory": {
+            "type": "null",
+            "description": "Объём для публикации недоступен."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "address",
+          "point",
+          "station_id",
+          "fuel_id",
+          "status",
+          "source_kind",
+          "observed_at",
+          "valid_until",
+          "server_time",
+          "version",
+          "reason_codes",
+          "restrictions",
+          "price",
+          "queue",
+          "inventory"
+        ],
+        "additionalProperties": false
+      },
+      "Snapshot": {
+        "type": "object",
+        "properties": {
+          "city": {
+            "$ref": "#/components/schemas/City"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Place"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Станции после фильтров до пагинации."
+          },
+          "direct": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Число станций в списке разрешённых ID API по городу. Свежесть проверяется по каждому статусу."
+          },
+          "server_time": {
+            "$ref": "#/components/schemas/Time"
+          },
+          "demo": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "city",
+          "items",
+          "total",
+          "direct",
+          "server_time",
+          "demo"
+        ],
+        "additionalProperties": false
+      },
+      "Coverage": {
+        "type": "object",
+        "properties": {
+          "city": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "available": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "direct": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "server_time": {
+            "$ref": "#/components/schemas/Time"
+          },
+          "demo": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "city",
+          "total",
+          "available",
+          "direct",
+          "server_time",
+          "demo"
+        ],
+        "additionalProperties": false
+      },
+      "RecommendationRequest": {
+        "type": "object",
+        "properties": {
+          "city": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "fuel": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "origin": {
+            "$ref": "#/components/schemas/Point"
+          }
+        },
+        "required": [
+          "city",
+          "fuel"
+        ],
+        "additionalProperties": false
+      },
+      "Recommendations": {
+        "type": "object",
+        "properties": {
+          "server_time": {
+            "$ref": "#/components/schemas/Time"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Place"
+            },
+            "maxItems": 4
+          }
+        },
+        "required": [
+          "server_time",
+          "items"
+        ],
+        "additionalProperties": false
+      },
+      "RouteRequest": {
+        "type": "object",
+        "properties": {
+          "station_id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "fuel_id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "origin": {
+            "$ref": "#/components/schemas/Point"
+          },
+          "consent": {
+            "type": "boolean",
+            "const": true
+          }
+        },
+        "required": [
+          "station_id",
+          "fuel_id",
+          "origin",
+          "consent"
+        ],
+        "additionalProperties": false
+      },
+      "Route": {
+        "type": "object",
+        "properties": {
+          "coordinates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Point"
+            },
+            "minItems": 2,
+            "maxItems": 50000
+          },
+          "distance": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "Метры по дороге."
+          },
+          "duration": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "Секунды по данным маршрутизатора."
+          }
+        },
+        "required": [
+          "coordinates",
+          "distance",
+          "duration"
+        ],
+        "additionalProperties": false
+      },
+      "DriverReport": {
+        "type": "object",
+        "properties": {
+          "station_id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "fuel_id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/Outcome"
+          },
+          "guest": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "event": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "observed_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "station_id",
+          "fuel_id",
+          "outcome",
+          "guest",
+          "event"
+        ],
+        "additionalProperties": false
+      },
+      "Withdrawal": {
+        "type": "object",
+        "properties": {
+          "guest": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "event": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        },
+        "required": [
+          "guest",
+          "event"
+        ],
+        "additionalProperties": false
+      },
+      "Manual": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "station_id": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_-]{1,100}$"
+          },
+          "fuel_id": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_-]{1,100}$"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "AVAILABLE",
+              "LOW_STOCK",
+              "OUT_OF_STOCK",
+              "CLOSED",
+              "SALE_SUSPENDED",
+              "NOT_OFFERED"
+            ]
+          },
+          "restrictions": {
+            "type": "object",
+            "properties": {
+              "max_liters": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9999
+              },
+              "corporate_only": {
+                "type": "boolean"
+              },
+              "payment": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 50
+              }
+            },
+            "additionalProperties": false
+          },
+          "price_minor": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 999999
+          },
+          "queue_minutes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 180
+          }
+        },
+        "required": [
+          "station_id",
+          "fuel_id",
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "PartnerEvent": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "station_id": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_-]{1,100}$"
+          },
+          "fuel_id": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_-]{1,100}$"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "AVAILABLE",
+              "LOW_STOCK",
+              "OUT_OF_STOCK",
+              "CLOSED",
+              "SALE_SUSPENDED",
+              "NOT_OFFERED"
+            ]
+          },
+          "restrictions": {
+            "type": "object",
+            "properties": {
+              "max_liters": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9999
+              },
+              "corporate_only": {
+                "type": "boolean"
+              },
+              "payment": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 50
+              }
+            },
+            "additionalProperties": false
+          },
+          "price_minor": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 999999
+          },
+          "queue_minutes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 180
+          },
+          "event_id": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_-]{1,100}$"
+          },
+          "observed_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "schema_version": {
+            "type": "number",
+            "const": 1
+          },
+          "sale_enabled": {
+            "type": "boolean"
+          },
+          "equipment_ready": {
+            "type": "boolean"
+          },
+          "public_access": {
+            "type": "boolean"
+          },
+          "sellable_stock": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "station_id",
+          "fuel_id",
+          "status",
+          "event_id",
+          "observed_at",
+          "schema_version",
+          "sale_enabled",
+          "equipment_ready",
+          "public_access",
+          "sellable_stock"
+        ],
+        "additionalProperties": false
+      },
+      "OperatorOverview": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "city": {
+                  "$ref": "#/components/schemas/Id"
+                },
+                "metadata": {
+                  "$ref": "#/components/schemas/Station"
+                }
+              },
+              "required": [
+                "city",
+                "metadata"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "cities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/City"
+            }
+          },
+          "ttl": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Миллисекунды с момента ручной проверки."
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "station": {
+                  "$ref": "#/components/schemas/Id"
+                },
+                "fuel": {
+                  "$ref": "#/components/schemas/Id"
+                },
+                "observed": {
+                  "$ref": "#/components/schemas/Time"
+                },
+                "expires": {
+                  "$ref": "#/components/schemas/Time"
+                },
+                "body": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "AVAILABLE",
+                        "LOW_STOCK",
+                        "OUT_OF_STOCK",
+                        "CLOSED",
+                        "SALE_SUSPENDED",
+                        "NOT_OFFERED"
+                      ]
+                    },
+                    "price_minor": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 999999
+                    },
+                    "queue_minutes": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 180
+                    },
+                    "restrictions": {
+                      "$ref": "#/components/schemas/Restrictions"
+                    }
+                  },
+                  "required": [
+                    "status"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "station",
+                "fuel",
+                "observed",
+                "expires",
+                "body"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 25
+          }
+        },
+        "required": [
+          "items",
+          "cities",
+          "ttl",
+          "history"
+        ],
+        "additionalProperties": false
+      },
+      "Moderation": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[0-9]+$"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 200,
+            "description": "Обрезаются пробелы по краям."
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "accepted",
+              "removed"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "reason",
+          "decision"
+        ],
+        "additionalProperties": false
+      },
+      "ToggleSource": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "$ref": "#/components/schemas/Source"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 200,
+            "description": "Обрезаются пробелы по краям."
+          }
+        },
+        "required": [
+          "source",
+          "enabled",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "AdminOverview": {
+        "type": "object",
+        "properties": {
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "$ref": "#/components/schemas/Source"
+                },
+                "enabled": {
+                  "type": "boolean"
+                },
+                "latest": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Time"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "events": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "id",
+                "enabled",
+                "latest",
+                "events"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "reports": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[0-9]+$"
+                },
+                "station": {
+                  "$ref": "#/components/schemas/Id"
+                },
+                "fuel": {
+                  "$ref": "#/components/schemas/Id"
+                },
+                "observed": {
+                  "$ref": "#/components/schemas/Time"
+                },
+                "decision": {
+                  "type": "string",
+                  "enum": [
+                    "review",
+                    "accepted",
+                    "removed",
+                    "withdrawn"
+                  ]
+                },
+                "body": {
+                  "type": "object",
+                  "properties": {
+                    "outcome": {
+                      "$ref": "#/components/schemas/Outcome"
+                    },
+                    "status": {
+                      "$ref": "#/components/schemas/Status"
+                    }
+                  },
+                  "required": [
+                    "status"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "id",
+                "station",
+                "fuel",
+                "observed",
+                "decision",
+                "body"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 100
+          },
+          "audit": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "actor": {
+                  "type": "string"
+                },
+                "action": {
+                  "type": "string"
+                },
+                "target": {
+                  "type": "string"
+                },
+                "reason": {
+                  "type": "string"
+                },
+                "created": {
+                  "$ref": "#/components/schemas/Time"
+                }
+              },
+              "required": [
+                "actor",
+                "action",
+                "target",
+                "reason",
+                "created"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 50
+          },
+          "quarantine": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "source": {
+                  "$ref": "#/components/schemas/Source"
+                },
+                "reason": {
+                  "type": "string"
+                },
+                "created": {
+                  "$ref": "#/components/schemas/Time"
+                }
+              },
+              "required": [
+                "source",
+                "reason",
+                "created"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 50
+          },
+          "cities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/City"
+            }
+          }
+        },
+        "required": [
+          "sources",
+          "reports",
+          "audit",
+          "quarantine",
+          "cities"
+        ],
+        "additionalProperties": false
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "request_id": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+}

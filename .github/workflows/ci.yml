@@ -1,0 +1,42 @@
+name: FuelRadar
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      db:
+        image: postgis/postgis:17-3.5
+        env:
+          POSTGRES_DB: fuelradar_ci
+          POSTGRES_PASSWORD: local_ci_only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d fuelradar_ci"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm audit --audit-level=high
+      - name: Verify idempotent migrations in a disposable database
+        env:
+          DIRECT_DATABASE_URL: postgres://postgres:local_ci_only@127.0.0.1:5432/fuelradar_ci
+        run: |
+          npm run migrate
+          npm run migrate
+          psql "$DIRECT_DATABASE_URL" -v ON_ERROR_STOP=1 -c 'SELECT 1 / (count(*) > 0)::int FROM stations'
+      - run: npx playwright install --with-deps chromium webkit firefox
+      - run: npm run e2e

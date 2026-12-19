@@ -1,0 +1,74 @@
+.fuel-map.maplibregl-map {
+  position: absolute;
+  inset: 0;
+  background: #eaeef3;
+  font-family: inherit;
+}
+.fuel-map[data-dark="true"] {
+  background: #151e30;
+}
+.fuel-map[data-picking="true"] .maplibregl-canvas {
+  cursor: crosshair !important;
+}
+.fuel-map .maplibregl-ctrl-top-right {
+  top: 50%;
+  right: 14px;
+  transform: translateY(-50%);
+}
+.fuel-map .maplibregl-ctrl-top-right .maplibregl-ctrl-group {
+  border-radius: 14px;
+  box-shadow:
+    0 2px 8px #17345122,
+    0 0 0 1px #0e22350a;
+  overflow: hidden;
+  margin: 0;
+}
+.fuel-map .maplibregl-ctrl-group button {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 0;
+}
+.fuel-map .maplibregl-ctrl-group button + button {
+  border-top: 1px solid #e4e9f2;
+}
+.fuel-map .maplibregl-ctrl-group button:focus-visible {
+  outline: 3px solid #1457cf;
+  outline-offset: -4px;
+}
+.fuel-map .maplibregl-ctrl-attrib {
+  font-size: 11px;
+  line-height: 17px;
+  background: rgba(255, 255, 255, 0.94);
+  padding: 0 6px;
+  border-top-left-radius: 5px;
+}
+.fuel-map .maplibregl-ctrl-attrib a {
+  color: #172f4a;
+}
+.fuel-map .maplibregl-ctrl-scale {
+  font-size: 10px;
+  text-align: center;
+  color: #213752;
+}
+.fuel-map[data-dark="true"] .maplibregl-ctrl-group {
+  background: #202d42;
+}
+.fuel-map[data-dark="true"] .maplibregl-ctrl-group button + button {
+  border-color: #354360;
+}
+.fuel-map[data-dark="true"] .maplibregl-ctrl-group .maplibregl-ctrl-icon {
+  filter: invert(1);
+}
+@media (max-width: 540px) {
+  .fuel-map .maplibregl-ctrl-attrib {
+    font-size: 10px;
+    line-height: 15px;
+  }
+  .fuel-map .maplibregl-ctrl-top-right {
+    right: 10px;
+  }
+  .fuel-map .maplibregl-ctrl-scale {
+    margin-bottom: 22px;
+  }
+}

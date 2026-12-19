@@ -1,0 +1,16 @@
+{
+  "name": "FuelRadar — поиск АЗС",
+  "short_name": "FuelRadar",
+  "lang": "ru",
+  "start_url": "/",
+  "display": "standalone",
+  "theme_color": "#225be5",
+  "background_color": "#ffffff",
+  "icons": [
+    {
+      "src": "/mark.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

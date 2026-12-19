@@ -1,0 +1,836 @@
+[
+  {
+    "id": "fr-paris",
+    "country": "Франция",
+    "region": "Иль-де-Франс",
+    "name": "Париж",
+    "center": [
+      2.3522,
+      48.8566
+    ],
+    "timezone": "Europe/Paris",
+    "currency": "EUR",
+    "date": "2026-12-16",
+    "source": "DGCCRF · IGN",
+    "fuels": [
+      {
+        "id": "sp95",
+        "name": "SP95"
+      },
+      {
+        "id": "e10",
+        "name": "E10"
+      },
+      {
+        "id": "sp98",
+        "name": "SP98"
+      },
+      {
+        "id": "gazole",
+        "name": "Gazole"
+      },
+      {
+        "id": "e85",
+        "name": "E85"
+      },
+      {
+        "id": "gplc",
+        "name": "GPLc"
+      }
+    ],
+    "stations": [
+      {
+        "id": "fr-75001003",
+        "name": "АЗС · Париж",
+        "address": "8,10,10 bis Rue Bailleul, 75001",
+        "point": [
+          2.341,
+          48.861
+        ]
+      },
+      {
+        "id": "fr-75007003",
+        "name": "АЗС · Париж",
+        "address": "15 Avenue Duquesne, 75007",
+        "point": [
+          2.308,
+          48.853
+        ]
+      },
+      {
+        "id": "fr-75007004",
+        "name": "АЗС · Париж",
+        "address": "37 RUE FABERT ET EN FACE DU 23 RUE CONSTANTINE, 75007",
+        "point": [
+          2.311,
+          48.859
+        ]
+      },
+      {
+        "id": "fr-75008006",
+        "name": "АЗС · Париж",
+        "address": "164 Boulevard Haussmann, 75008",
+        "point": [
+          2.31,
+          48.875
+        ]
+      },
+      {
+        "id": "fr-75008009",
+        "name": "АЗС · Париж",
+        "address": "FACE 55 AV. GEORGES V - PARKG GE, 75008",
+        "point": [
+          2.301,
+          48.872
+        ]
+      },
+      {
+        "id": "fr-75008010",
+        "name": "АЗС · Париж",
+        "address": "FACE 35 BLD MALESHERBES, 75008",
+        "point": [
+          2.311,
+          48.873
+        ]
+      },
+      {
+        "id": "fr-75010002",
+        "name": "АЗС · Париж",
+        "address": "1 Boulevard de la Chapelle, 75010",
+        "point": [
+          2.364,
+          48.884
+        ]
+      },
+      {
+        "id": "fr-75010003",
+        "name": "АЗС · Париж",
+        "address": "2/6 RUE LOUIS BLANC, 75010",
+        "point": [
+          2.37,
+          48.879
+        ]
+      },
+      {
+        "id": "fr-75012005",
+        "name": "АЗС · Париж",
+        "address": "173 Avenue Daumesnil, 75012",
+        "point": [
+          2.39104,
+          48.84074
+        ]
+      },
+      {
+        "id": "fr-75012010",
+        "name": "АЗС · Париж",
+        "address": "36 Quai de la Rapée, 75012",
+        "point": [
+          2.373,
+          48.842
+        ]
+      },
+      {
+        "id": "fr-75012020",
+        "name": "АЗС · Париж",
+        "address": "238 RUE DE CHARENTON, 75012",
+        "point": [
+          2.38906,
+          48.83905
+        ]
+      },
+      {
+        "id": "fr-75012021",
+        "name": "АЗС · Париж",
+        "address": "55 BLD DE PICPUS, 75012",
+        "point": [
+          2.401,
+          48.846
+        ]
+      },
+      {
+        "id": "fr-75012023",
+        "name": "АЗС · Париж",
+        "address": "32 rue de Reuilly, 75012",
+        "point": [
+          2.38741851,
+          48.84655403
+        ]
+      },
+      {
+        "id": "fr-75013022",
+        "name": "АЗС · Париж",
+        "address": "27 AVENUE DE LA PORTE D'ITALIE, 75013",
+        "point": [
+          2.36,
+          48.817
+        ]
+      },
+      {
+        "id": "fr-75013023",
+        "name": "АЗС · Париж",
+        "address": "RUE JEAN-BAPTISTE BERLIER - QUAI, 75013",
+        "point": [
+          2.38433,
+          48.82586
+        ]
+      },
+      {
+        "id": "fr-75013024",
+        "name": "АЗС · Париж",
+        "address": "114 BD DE L HOPITAL, 75013",
+        "point": [
+          2.358,
+          48.835
+        ]
+      },
+      {
+        "id": "fr-75013025",
+        "name": "АЗС · Париж",
+        "address": "181, BOULEVARD VINCENT AURIOL, 75013",
+        "point": [
+          2.359,
+          48.832
+        ]
+      },
+      {
+        "id": "fr-75013026",
+        "name": "АЗС · Париж",
+        "address": "231 Rue de Tolbiac, 75013",
+        "point": [
+          2.344,
+          48.826
+        ]
+      },
+      {
+        "id": "fr-75013028",
+        "name": "АЗС · Париж",
+        "address": "85 RUE JEANNE DARC, 75013",
+        "point": [
+          2.365,
+          48.832
+        ]
+      },
+      {
+        "id": "fr-75014010",
+        "name": "АЗС · Париж",
+        "address": "RUE LEGION ETRANGERE, 75014",
+        "point": [
+          2.326,
+          48.829
+        ]
+      },
+      {
+        "id": "fr-75014012",
+        "name": "АЗС · Париж",
+        "address": "154 Rue d'Alésia, 75014",
+        "point": [
+          2.316,
+          48.832
+        ]
+      },
+      {
+        "id": "fr-75015003",
+        "name": "АЗС · Париж",
+        "address": "151 Rue de la Convention, 75015",
+        "point": [
+          2.292,
+          48.839
+        ]
+      },
+      {
+        "id": "fr-75015011",
+        "name": "АЗС · Париж",
+        "address": "19 BD DES FRERES VOISINS, 75015",
+        "point": [
+          2.272,
+          48.828
+        ]
+      },
+      {
+        "id": "fr-75015025",
+        "name": "АЗС · Париж",
+        "address": "34 BOULEVARD DE GRENELLE, 75015",
+        "point": [
+          2.29,
+          48.852
+        ]
+      },
+      {
+        "id": "fr-75015026",
+        "name": "АЗС · Париж",
+        "address": "QUAI D'ISSY LES MOULINEAUX, 75015",
+        "point": [
+          2.266,
+          48.835
+        ]
+      },
+      {
+        "id": "fr-75015030",
+        "name": "АЗС · Париж",
+        "address": "1 QUATER BOULEVARD VICTOR, 75015",
+        "point": [
+          2.285,
+          48.834
+        ]
+      },
+      {
+        "id": "fr-75015034",
+        "name": "АЗС · Париж",
+        "address": "11 BOULEVARD GARIBALDI, 75015",
+        "point": [
+          2.303,
+          48.848
+        ]
+      },
+      {
+        "id": "fr-75015036",
+        "name": "АЗС · Париж",
+        "address": "21 AVENUE EMILE ZOLA, 75015",
+        "point": [
+          2.28,
+          48.846
+        ]
+      },
+      {
+        "id": "fr-75016001",
+        "name": "АЗС · Париж",
+        "address": "1 Avenue du Général Sarrail, 75016",
+        "point": [
+          2.25592,
+          48.84631
+        ]
+      },
+      {
+        "id": "fr-75016006",
+        "name": "АЗС · Париж",
+        "address": "PLACE TATTEGRAIN, 75116",
+        "point": [
+          2.272,
+          48.864
+        ]
+      },
+      {
+        "id": "fr-75016011",
+        "name": "АЗС · Париж",
+        "address": "69 Avenue Kléber, 75116",
+        "point": [
+          2.289,
+          48.865
+        ]
+      },
+      {
+        "id": "fr-75016017",
+        "name": "АЗС · Париж",
+        "address": "2 AV DE LA PORTE DE ST CLOUD, 75016",
+        "point": [
+          2.25394,
+          48.83868
+        ]
+      },
+      {
+        "id": "fr-75016022",
+        "name": "АЗС · Париж",
+        "address": "26 AV PAUL DOUMER, 75016",
+        "point": [
+          2.283,
+          48.861
+        ]
+      },
+      {
+        "id": "fr-75016023",
+        "name": "АЗС · Париж",
+        "address": "7 BOULEVARD MURAT, 75016",
+        "point": [
+          2.259,
+          48.847
+        ]
+      },
+      {
+        "id": "fr-75016026",
+        "name": "АЗС · Париж",
+        "address": "4 AVENUE FOCH, 75016",
+        "point": [
+          2.292015,
+          48.87366
+        ]
+      },
+      {
+        "id": "fr-75016029",
+        "name": "АЗС · Париж",
+        "address": "99 AVENUE DE VERSAILLES, 75016",
+        "point": [
+          2.271,
+          48.845
+        ]
+      },
+      {
+        "id": "fr-75017017",
+        "name": "АЗС · Париж",
+        "address": "190 AVENUE DE CLICHY, 75017",
+        "point": [
+          2.3154,
+          48.89345
+        ]
+      },
+      {
+        "id": "fr-75017019",
+        "name": "АЗС · Париж",
+        "address": "3-5 AVENUE DE LA PORTE D'ASNIERES, 75017",
+        "point": [
+          2.3033190283505998,
+          48.890454894335
+        ]
+      },
+      {
+        "id": "fr-75018013",
+        "name": "АЗС · Париж",
+        "address": "30 AV PTE CLIGNANCOURT, 75018",
+        "point": [
+          2.344,
+          48.9
+        ]
+      },
+      {
+        "id": "fr-75018014",
+        "name": "АЗС · Париж",
+        "address": "32 AVENUE DE LA PORTE DE ST OUEN, 75018",
+        "point": [
+          2.3298743609466,
+          48.899525999474
+        ]
+      },
+      {
+        "id": "fr-75019013",
+        "name": "АЗС · Париж",
+        "address": "BLD DU PERIPHERIQUE EXTERIEUR, 75019",
+        "point": [
+          2.3747491379377,
+          48.90076705756
+        ]
+      },
+      {
+        "id": "fr-75019014",
+        "name": "АЗС · Париж",
+        "address": "BLD DU PERIPHERIQUE INTERIEUR, 75019",
+        "point": [
+          2.373,
+          48.9
+        ]
+      },
+      {
+        "id": "fr-75019015",
+        "name": "АЗС · Париж",
+        "address": "121 RUE MANIN, 75019",
+        "point": [
+          2.39,
+          48.884
+        ]
+      },
+      {
+        "id": "fr-75019016",
+        "name": "АЗС · Париж",
+        "address": "234 RUE DE CRIMEE, 75019",
+        "point": [
+          2.373,
+          48.894
+        ]
+      },
+      {
+        "id": "fr-75020008",
+        "name": "АЗС · Париж",
+        "address": "217 BOULEVARD MARECHAL DAVOUT, 75020",
+        "point": [
+          2.407,
+          48.863
+        ]
+      },
+      {
+        "id": "fr-75020010",
+        "name": "АЗС · Париж",
+        "address": "101 BLD MORTIER, 75020",
+        "point": [
+          2.409,
+          48.871
+        ]
+      },
+      {
+        "id": "fr-92300004",
+        "name": "АЗС · Париж",
+        "address": "2/10 BLD FORT DE VAUX, 75017",
+        "point": [
+          2.302,
+          48.893
+        ]
+      }
+    ]
+  },
+  {
+    "id": "fr-versailles",
+    "country": "Франция",
+    "region": "Иль-де-Франс",
+    "name": "Версаль",
+    "center": [
+      2.1301,
+      48.8014
+    ],
+    "timezone": "Europe/Paris",
+    "currency": "EUR",
+    "date": "2026-12-16",
+    "source": "DGCCRF · IGN",
+    "fuels": [
+      {
+        "id": "sp95",
+        "name": "SP95"
+      },
+      {
+        "id": "e10",
+        "name": "E10"
+      },
+      {
+        "id": "sp98",
+        "name": "SP98"
+      },
+      {
+        "id": "gazole",
+        "name": "Gazole"
+      },
+      {
+        "id": "e85",
+        "name": "E85"
+      },
+      {
+        "id": "gplc",
+        "name": "GPLc"
+      }
+    ],
+    "stations": [
+      {
+        "id": "fr-78000005",
+        "name": "АЗС · Версаль",
+        "address": "50 Rue du Pont Colbert, 78000",
+        "point": [
+          2.15,
+          48.788
+        ]
+      },
+      {
+        "id": "fr-78000008",
+        "name": "АЗС · Версаль",
+        "address": "10 bis, Rue des États-Généraux, 78000",
+        "point": [
+          2.133,
+          48.8
+        ]
+      },
+      {
+        "id": "fr-78000016",
+        "name": "АЗС · Версаль",
+        "address": "Avenue Clément Ader, 78000",
+        "point": [
+          2.114,
+          48.791
+        ]
+      },
+      {
+        "id": "fr-78000020",
+        "name": "АЗС · Версаль",
+        "address": "71 RUE DES CHANTIERS, 78000",
+        "point": [
+          2.143,
+          48.793
+        ]
+      },
+      {
+        "id": "fr-78000021",
+        "name": "АЗС · Версаль",
+        "address": "60 AV DE LA REPUBLIQUE, 78000",
+        "point": [
+          2.153,
+          48.805
+        ]
+      }
+    ]
+  },
+  {
+    "id": "fr-lyon",
+    "country": "Франция",
+    "region": "Овернь — Рона — Альпы",
+    "name": "Лион",
+    "center": [
+      4.8357,
+      45.764
+    ],
+    "timezone": "Europe/Paris",
+    "currency": "EUR",
+    "date": "2026-12-16",
+    "source": "DGCCRF · IGN",
+    "fuels": [
+      {
+        "id": "sp95",
+        "name": "SP95"
+      },
+      {
+        "id": "e10",
+        "name": "E10"
+      },
+      {
+        "id": "sp98",
+        "name": "SP98"
+      },
+      {
+        "id": "gazole",
+        "name": "Gazole"
+      },
+      {
+        "id": "e85",
+        "name": "E85"
+      },
+      {
+        "id": "gplc",
+        "name": "GPLc"
+      }
+    ],
+    "stations": [
+      {
+        "id": "fr-69002006",
+        "name": "АЗС · Лион",
+        "address": "84 QUAI PERRACHE, 69002",
+        "point": [
+          4.818,
+          45.735
+        ]
+      },
+      {
+        "id": "fr-69003012",
+        "name": "АЗС · Лион",
+        "address": "65 COURS ALBERT THOMAS, 69003",
+        "point": [
+          4.867,
+          45.747
+        ]
+      },
+      {
+        "id": "fr-69003013",
+        "name": "АЗС · Лион",
+        "address": "258 rue Garibaldi, 69003",
+        "point": [
+          4.8528365475131,
+          45.7544602
+        ]
+      },
+      {
+        "id": "fr-69004002",
+        "name": "АЗС · Лион",
+        "address": "22 Rue Philippe de Lassalle, 69004",
+        "point": [
+          4.821,
+          45.776
+        ]
+      },
+      {
+        "id": "fr-69004016",
+        "name": "АЗС · Лион",
+        "address": "97 RUE DENFERT ROCHEREAU, 69004",
+        "point": [
+          4.828,
+          45.779
+        ]
+      },
+      {
+        "id": "fr-69004020",
+        "name": "АЗС · Лион",
+        "address": "55 BIS QUAI GILLET, 69004",
+        "point": [
+          4.812,
+          45.781
+        ]
+      },
+      {
+        "id": "fr-69005002",
+        "name": "АЗС · Лион",
+        "address": "131 Rue Joliot-Curie, 69005",
+        "point": [
+          4.779,
+          45.754
+        ]
+      },
+      {
+        "id": "fr-69005005",
+        "name": "АЗС · Лион",
+        "address": "165 RUE JOLIOT CURIE, 69005",
+        "point": [
+          4.777,
+          45.754
+        ]
+      },
+      {
+        "id": "fr-69007006",
+        "name": "АЗС · Лион",
+        "address": "112/116 RUE DE GERLAND, 69007",
+        "point": [
+          4.83936,
+          45.73519
+        ]
+      },
+      {
+        "id": "fr-69007008",
+        "name": "АЗС · Лион · ID 69007008",
+        "address": "AVENUE TONY GARNIER, 69007",
+        "point": [
+          4.829,
+          45.727
+        ]
+      },
+      {
+        "id": "fr-69007009",
+        "name": "АЗС · Лион · ID 69007009",
+        "address": "AVENUE TONY GARNIER, 69007",
+        "point": [
+          4.84,
+          45.726
+        ]
+      },
+      {
+        "id": "fr-69007012",
+        "name": "АЗС · Лион",
+        "address": "44 AVENUE LECLERC, 69007",
+        "point": [
+          4.824,
+          45.737
+        ]
+      },
+      {
+        "id": "fr-69008007",
+        "name": "АЗС · Лион",
+        "address": "131 RUE MARIUS BERLIET, 69008",
+        "point": [
+          4.869,
+          45.737
+        ]
+      },
+      {
+        "id": "fr-69008008",
+        "name": "АЗС · Лион",
+        "address": "86 AVENUE JEAN MERMOZ, 69008",
+        "point": [
+          4.881,
+          45.733
+        ]
+      },
+      {
+        "id": "fr-69009003",
+        "name": "АЗС · Лион",
+        "address": "69 AVENUE DU 25EME RTS, 69009",
+        "point": [
+          4.801,
+          45.781
+        ]
+      },
+      {
+        "id": "fr-69009007",
+        "name": "АЗС · Лион",
+        "address": "111 RUE MARIETTON, 69009",
+        "point": [
+          4.794280054244901,
+          45.774985870102
+        ]
+      },
+      {
+        "id": "fr-69009008",
+        "name": "АЗС · Лион",
+        "address": "100 AVENUE BARTHELEMY BUYER, 69009",
+        "point": [
+          4.803,
+          45.762
+        ]
+      }
+    ]
+  },
+  {
+    "id": "fr-grenoble",
+    "country": "Франция",
+    "region": "Овернь — Рона — Альпы",
+    "name": "Гренобль",
+    "center": [
+      5.7245,
+      45.1885
+    ],
+    "timezone": "Europe/Paris",
+    "currency": "EUR",
+    "date": "2026-12-16",
+    "source": "DGCCRF · IGN",
+    "fuels": [
+      {
+        "id": "sp95",
+        "name": "SP95"
+      },
+      {
+        "id": "e10",
+        "name": "E10"
+      },
+      {
+        "id": "sp98",
+        "name": "SP98"
+      },
+      {
+        "id": "gazole",
+        "name": "Gazole"
+      },
+      {
+        "id": "e85",
+        "name": "E85"
+      },
+      {
+        "id": "gplc",
+        "name": "GPLc"
+      }
+    ],
+    "stations": [
+      {
+        "id": "fr-38000015",
+        "name": "АЗС · Гренобль",
+        "address": "3 AV DU MARECHAL RANDON, 38000",
+        "point": [
+          5.74,
+          45.2
+        ]
+      },
+      {
+        "id": "fr-38000018",
+        "name": "АЗС · Гренобль",
+        "address": "32 AVENUE RHIN ET DANUBE, 38000",
+        "point": [
+          5.705118000000001,
+          45.178892999999995
+        ]
+      },
+      {
+        "id": "fr-38000019",
+        "name": "АЗС · Гренобль",
+        "address": "5 AVENUE JEAN PERROT, 38000",
+        "point": [
+          5.7342569999999995,
+          45.182628
+        ]
+      },
+      {
+        "id": "fr-38100003",
+        "name": "АЗС · Гренобль",
+        "address": "117 Rue de Stalingrad, 38100",
+        "point": [
+          5.724,
+          45.171
+        ]
+      },
+      {
+        "id": "fr-38100013",
+        "name": "АЗС · Гренобль",
+        "address": "23-27 BRD JOSEPH VALLIER, 38100",
+        "point": [
+          5.712,
+          45.18
+        ]
+      }
+    ]
+  }
+]

@@ -1,0 +1,28 @@
+services:
+  db:
+    image: postgis/postgis:17-3.5
+    environment:
+      POSTGRES_DB: fuelradar_local
+      POSTGRES_PASSWORD: ${LOCAL_PG_PASSWORD:?Set a local random hexadecimal password}
+    volumes:
+      - catalog:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "fuelradar_local"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+  app:
+    build: .
+    ports:
+      - "127.0.0.1:4173:4173"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: development
+      DEMO_MODE: "false"
+      DATABASE_URL: &local_pg postgres://postgres:${LOCAL_PG_PASSWORD}@db:5432/fuelradar_local
+      DIRECT_DATABASE_URL: *local_pg
+    command: ["sh", "-ec", "npm run migrate && exec node --import tsx apps/api/main.ts"]
+volumes:
+  catalog: {}
