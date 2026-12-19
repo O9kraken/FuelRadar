@@ -135,6 +135,7 @@ for (const [width, height] of sizes) {
         await shot(page, browserName + "-" + width + "-demo");
         if (visual && width === 390) await audit(page);
       }
+      await visibleButton(route);
       await route.tap();
       await expect(button(page, "Завершить поездку")).toBeVisible();
       await checkWidth(page);

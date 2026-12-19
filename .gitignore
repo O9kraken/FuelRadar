@@ -21,4 +21,5 @@ coverage/
 *.pfx
 *.sql.gz
 *.bundle
+__pycache__/
 .DS_Store

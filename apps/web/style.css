@@ -440,6 +440,50 @@ strong {
 .summary {
   padding: 10px 0;
 }
+.externalNote,
+.noteBy {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.externalNote {
+  background: var(--soft);
+  margin: 6px 0;
+  border-radius: 9px;
+  padding: 6px 9px;
+}
+.externalNote div,
+.noteBy {
+  color: var(--muted);
+}
+.checkSources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0;
+}
+.checkSources a,
+.externalNote a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  color: var(--blue);
+  font-size: 13px;
+}
+.checkSources a {
+  justify-content: center;
+  background: var(--tint);
+  border-radius: 10px;
+  padding: 0 9px;
+  text-decoration: none;
+  font-weight: 600;
+}
+.explore .bottom:has(.detail .externalNote) {
+  max-height: 64dvh;
+}
 .summary small,
 .address {
   display: block;

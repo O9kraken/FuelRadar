@@ -42,4 +42,6 @@ test("Report remains tied to the original station when the recommendation expire
   );
   await page.getByRole("button", { name: "Да", exact: true }).click();
   expect((await post).postDataJSON().station_id).toBe("demo-1");
+  await expect(page.getByText("Спасибо за отчёт")).toBeVisible();
+  await page.unrouteAll({ behavior: "wait" });
 });

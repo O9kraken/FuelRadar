@@ -44,6 +44,7 @@ export type Index = {
   demo: boolean;
   routing: boolean;
   events: boolean;
+  notes?: boolean;
   writable: boolean;
 };
 type Batch = { snapshot: Snapshot; wall: number; mono: number; offset: number };
@@ -244,7 +245,15 @@ export function useStations(city: City, fuel: string, events = false) {
       clearTimeout(timer);
       reset();
     };
-    refreshRef.current = load;
+    // A concurrent SSE update can supersede a route check. Await a new
+    // snapshot in that case, never proceed on the previous station data.
+    refreshRef.current = async () => {
+      const expected = seq + 1;
+      const fresh = await load();
+      if (stopped || document.hidden || !navigator.onLine) return [];
+      if (seq !== expected) return load();
+      return fresh;
+    };
     resume();
     document.addEventListener("visibilitychange", resume);
     window.addEventListener("pageshow", resume);

@@ -68,6 +68,16 @@ export type Availability = {
   inventory: null;
 };
 export type Place = Station & Availability;
+// Third-party observations have no authority over the sale verdict.
+export type FuelNote = {
+  station_id: string;
+  fuel_id: string;
+  external_id: number;
+  reported: boolean;
+  observed_at: string;
+  expires_at: string;
+  origin: "parser" | "mixed" | "user" | "users";
+};
 export type Snapshot = {
   city: City;
   items: Place[];

@@ -7,6 +7,7 @@ import { rateLimit } from "express-rate-limit";
 import { z } from "zod";
 import { allowed, Failure, lookup, type Context } from "./access.ts";
 import { operations } from "./operations.ts";
+import { cityFeed } from "./signals.ts";
 import { snapshot, pair, key } from "./evidence.ts";
 import { point, route } from "./routing.ts";
 import {
@@ -121,9 +122,28 @@ export function server(db: Db, cities: City[], demo: boolean, dev = false) {
       routing: !!process.env.ORS_KEY && !demo,
       writable: true,
       events: !serverless,
+      notes: !demo && process.env.FUEL_NOTES === "true",
     }),
   );
   api.get("/fuels", (req, res) => res.json(findCity(req.query.city).fuels));
+  const signals = cityFeed(db);
+  api.get("/signals", async (req, res) => {
+    const city = findCity(req.query.city);
+    const fuel = fuelFor(city, req.query.fuel);
+    if (demo || process.env.FUEL_NOTES !== "true" || city.country !== "Россия")
+      throw new Failure(404, "FEED_DISABLED");
+    try {
+      const notes = await signals(city, fuel);
+      res.json({
+        city: city.id,
+        fuel,
+        notes,
+        server_time: new Date().toISOString(),
+      });
+    } catch {
+      throw new Failure(503, "FEED_UNAVAILABLE");
+    }
+  });
   api.get(["/stations", "/stations/nearby", "/coverage"], async (req, res) => {
     const params = catalogFilters.parse(req.query);
     const city = findCity(params.city);

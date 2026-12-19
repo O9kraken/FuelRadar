@@ -263,13 +263,16 @@ function Picker({
                             {r}
                             {normalized && matching.length > 0 && (
                               <small>
-                                {matching.map((c) => c.name).join(", ")}
+                                {matching.slice(0, 3).map((c) => c.name).join(", ")}
+                                {matching.length > 3 && " и ещё " + (matching.length - 3)}
                               </small>
                             )}
                           </strong>
                           <small>
                             {entries.length}{" "}
-                            {entries.length === 1
+                            {r === "Крым"
+                              ? "территорий"
+                              : entries.length === 1
                               ? "город"
                               : entries.length < 5
                                 ? "города"
@@ -441,6 +444,27 @@ function App() {
               DGCCRF
             </a>{" "}
             и IGN. Карта — OpenFreeMap.
+          </p>
+          <p>
+            Внешние отметки по марке топлива показывает{" "}
+            <a
+              href="https://gde-benzin.ru/"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Где бензин
+            </a>
+            .{" "}
+            <a
+              href="https://www.youtube.com/@d_tylnyi"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Автор проекта — Дмитрий Тыльный
+            </a>
+            . Отметки могут быть собраны автоматически. Время указано по месту
+            АЗС. Для этой проверки сервер передаёт границы выбранной территории
+            без вашей геопозиции.
           </p>
           <p>
             Выбор города, избранное и вид топлива хранятся на устройстве. Для

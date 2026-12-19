@@ -11,13 +11,74 @@
     }
   ],
   "paths": {
+    "/api/v1/signals": {
+      "get": {
+        "operationId": "externalFuelNotes",
+        "summary": "Прошлые отметки «Где бензин» по выбранному виду топлива",
+        "description": "Только при notes=true. Внешняя отметка не подтверждает текущую продажу. Не использовать в качестве AVAILABLE. Отбрасывать по expires_at и при потере связи. Указать источник и автора в интерфейсе.",
+        "parameters": [
+          {
+            "name": "city",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "fuel",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Внешние отметки, возможно пустой список",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["city", "fuel", "server_time", "notes"],
+                  "properties": {
+                    "city": { "type": "string" },
+                    "fuel": { "type": "string" },
+                    "server_time": { "type": "string", "format": "date-time" },
+                    "notes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "station_id": { "type": "string" },
+                          "fuel_id": { "type": "string" },
+                          "external_id": { "type": "integer" },
+                          "reported": { "type": "boolean" },
+                          "origin": { "type": "string" },
+                          "observed_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "expires_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/E400" },
+          "404": { "$ref": "#/components/responses/E404" },
+          "503": { "$ref": "#/components/responses/E503" }
+        }
+      }
+    },
     "/health/live": {
       "get": {
         "operationId": "healthLive",
         "summary": "Процесс отвечает",
-        "tags": [
-          "Состояние"
-        ],
+        "tags": ["Состояние"],
         "x-catalog-only": true,
         "responses": {
           "200": {
@@ -32,9 +93,7 @@
                       "const": true
                     }
                   },
-                  "required": [
-                    "ok"
-                  ],
+                  "required": ["ok"],
                   "additionalProperties": false
                 }
               }
@@ -47,9 +106,7 @@
       "get": {
         "operationId": "healthReady",
         "summary": "Готовность API",
-        "tags": [
-          "Состояние"
-        ],
+        "tags": ["Состояние"],
         "x-catalog-only": true,
         "responses": {
           "200": {
@@ -67,10 +124,7 @@
                       "type": "boolean"
                     }
                   },
-                  "required": [
-                    "ok",
-                    "demo"
-                  ],
+                  "required": ["ok", "demo"],
                   "additionalProperties": false
                 }
               }
@@ -93,9 +147,7 @@
       "get": {
         "operationId": "listCities",
         "summary": "Доступные регионы, города и возможности сервера",
-        "tags": [
-          "Каталог"
-        ],
+        "tags": ["Каталог"],
         "x-catalog-only": true,
         "responses": {
           "200": {
@@ -129,9 +181,7 @@
       "get": {
         "operationId": "listFuels",
         "summary": "Продукты города",
-        "tags": [
-          "Каталог"
-        ],
+        "tags": ["Каталог"],
         "description": "Перечень вариантов поиска для города. Наличие каждого продукта подтверждается отдельно.",
         "x-catalog-only": true,
         "parameters": [
@@ -177,9 +227,7 @@
       "get": {
         "operationId": "listStations",
         "summary": "Список АЗС со статусами",
-        "tags": [
-          "Каталог"
-        ],
+        "tags": ["Каталог"],
         "x-catalog-only": true,
         "parameters": [
           {
@@ -239,9 +287,7 @@
       "get": {
         "operationId": "nearbyStations",
         "summary": "Сортировка АЗС по расстоянию по прямой",
-        "tags": [
-          "Каталог"
-        ],
+        "tags": ["Каталог"],
         "x-catalog-only": false,
         "parameters": [
           {
@@ -307,9 +353,7 @@
       "get": {
         "operationId": "getCoverage",
         "summary": "Охват по городу и топливу",
-        "tags": [
-          "Каталог"
-        ],
+        "tags": ["Каталог"],
         "description": "Счётчик direct отражает список разрешённых идентификаторов. Число доступных АЗС передаётся в available.",
         "x-catalog-only": true,
         "parameters": [
@@ -358,9 +402,7 @@
       "get": {
         "operationId": "getStation",
         "summary": "Данные АЗС и текущий статус",
-        "tags": [
-          "Каталог"
-        ],
+        "tags": ["Каталог"],
         "x-catalog-only": true,
         "parameters": [
           {
@@ -408,9 +450,7 @@
       "get": {
         "operationId": "getStatus",
         "summary": "Карточка со статусом выбранного топлива",
-        "tags": [
-          "Каталог"
-        ],
+        "tags": ["Каталог"],
         "x-catalog-only": false,
         "parameters": [
           {
@@ -458,9 +498,7 @@
       "get": {
         "operationId": "getPrice",
         "summary": "Последняя актуальная цена",
-        "tags": [
-          "Каталог"
-        ],
+        "tags": ["Каталог"],
         "x-catalog-only": false,
         "parameters": [
           {
@@ -490,9 +528,7 @@
                       "$ref": "#/components/schemas/Price"
                     }
                   },
-                  "required": [
-                    "price"
-                  ],
+                  "required": ["price"],
                   "additionalProperties": false
                 }
               }
@@ -517,9 +553,7 @@
       "get": {
         "operationId": "getQueue",
         "summary": "Последнее актуальное время ожидания",
-        "tags": [
-          "Каталог"
-        ],
+        "tags": ["Каталог"],
         "x-catalog-only": false,
         "parameters": [
           {
@@ -549,9 +583,7 @@
                       "$ref": "#/components/schemas/Queue"
                     }
                   },
-                  "required": [
-                    "queue"
-                  ],
+                  "required": ["queue"],
                   "additionalProperties": false
                 }
               }
@@ -576,9 +608,7 @@
       "post": {
         "operationId": "recommend",
         "summary": "До четырёх подтверждённых станций",
-        "tags": [
-          "Каталог"
-        ],
+        "tags": ["Каталог"],
         "description": "Сортировка по прямой от origin или центра города. Список может быть пустым.",
         "x-catalog-only": false,
         "requestBody": {
@@ -638,9 +668,7 @@
       "post": {
         "operationId": "calculateRoute",
         "summary": "Автомобильный маршрут по согласию водителя",
-        "tags": [
-          "Каталог"
-        ],
+        "tags": ["Каталог"],
         "description": "До 100 км по прямой. Цель — въезд, при его отсутствии точка АЗС. В демо маршрут отключён.",
         "x-catalog-only": false,
         "requestBody": {
@@ -703,9 +731,7 @@
       "get": {
         "operationId": "events",
         "summary": "Сигнал перечитать данные города",
-        "tags": [
-          "Каталог"
-        ],
+        "tags": ["Каталог"],
         "description": "SSE с data: refresh в рамках процесса. При переподключении запросить полный снимок. Клиент проверяет TTL независимо от потока и использует опрос при events=false.",
         "x-catalog-only": false,
         "parameters": [
@@ -760,9 +786,7 @@
       "post": {
         "operationId": "submitReport",
         "summary": "Сообщить об исходе заправки",
-        "tags": [
-          "Водитель"
-        ],
+        "tags": ["Водитель"],
         "description": "При отсутствии observed_at используется серверное время. Окно 300 секунд. Успешная покупка даёт максимум RECENTLY_REPORTED.",
         "x-catalog-only": false,
         "requestBody": {
@@ -796,16 +820,10 @@
                     },
                     "decision": {
                       "type": "string",
-                      "enum": [
-                        "accepted",
-                        "review"
-                      ]
+                      "enum": ["accepted", "review"]
                     }
                   },
-                  "required": [
-                    "created",
-                    "decision"
-                  ],
+                  "required": ["created", "decision"],
                   "additionalProperties": false
                 }
               }
@@ -831,16 +849,10 @@
                     },
                     "decision": {
                       "type": "string",
-                      "enum": [
-                        "accepted",
-                        "review"
-                      ]
+                      "enum": ["accepted", "review"]
                     }
                   },
-                  "required": [
-                    "created",
-                    "decision"
-                  ],
+                  "required": ["created", "decision"],
                   "additionalProperties": false
                 }
               }
@@ -880,9 +892,7 @@
       "post": {
         "operationId": "withdrawReport",
         "summary": "Отозвать собственное сообщение",
-        "tags": [
-          "Водитель"
-        ],
+        "tags": ["Водитель"],
         "x-catalog-only": false,
         "requestBody": {
           "required": true,
@@ -915,9 +925,7 @@
                       "const": true
                     }
                   },
-                  "required": [
-                    "withdrawn"
-                  ],
+                  "required": ["withdrawn"],
                   "additionalProperties": false
                 }
               }
@@ -951,9 +959,7 @@
       "get": {
         "operationId": "operatorStations",
         "summary": "Свои станции, справочники и история",
-        "tags": [
-          "Оператор"
-        ],
+        "tags": ["Оператор"],
         "x-catalog-only": false,
         "security": [
           {
@@ -995,9 +1001,7 @@
       "post": {
         "operationId": "operatorStatus",
         "summary": "Подтвердить состояние продажи вручную",
-        "tags": [
-          "Оператор"
-        ],
+        "tags": ["Оператор"],
         "description": "TTL 10 минут. CLOSED закрывает станцию по всем продуктам города.",
         "x-catalog-only": false,
         "security": [
@@ -1035,9 +1039,7 @@
                       "$ref": "#/components/schemas/Time"
                     }
                   },
-                  "required": [
-                    "valid_until"
-                  ],
+                  "required": ["valid_until"],
                   "additionalProperties": false
                 }
               }
@@ -1077,9 +1079,7 @@
       "post": {
         "operationId": "ingestPartner",
         "summary": "Принять подписанное свидетельство продажи",
-        "tags": [
-          "Оператор"
-        ],
+        "tags": ["Оператор"],
         "description": "Уникальный event_id на весь поток. Срок действия 120 секунд от observed_at. CLOSED действует по всем продуктам. Код 201 относится только к сохранению, публичный статус вычисляется при чтении.",
         "x-catalog-only": false,
         "security": [
@@ -1122,9 +1122,7 @@
                       "type": "boolean"
                     }
                   },
-                  "required": [
-                    "created"
-                  ],
+                  "required": ["created"],
                   "additionalProperties": false
                 }
               }
@@ -1149,9 +1147,7 @@
                       "type": "boolean"
                     }
                   },
-                  "required": [
-                    "created"
-                  ],
+                  "required": ["created"],
                   "additionalProperties": false
                 }
               }
@@ -1194,9 +1190,7 @@
       "get": {
         "operationId": "adminOverview",
         "summary": "Источники, сообщения, карантин и аудит",
-        "tags": [
-          "Администрирование"
-        ],
+        "tags": ["Администрирование"],
         "x-catalog-only": false,
         "security": [
           {
@@ -1250,9 +1244,7 @@
       "post": {
         "operationId": "moderateReport",
         "summary": "Проверить или снять сообщение водителя",
-        "tags": [
-          "Администрирование"
-        ],
+        "tags": ["Администрирование"],
         "x-catalog-only": false,
         "security": [
           {
@@ -1290,9 +1282,7 @@
                       "const": true
                     }
                   },
-                  "required": [
-                    "ok"
-                  ],
+                  "required": ["ok"],
                   "additionalProperties": false
                 }
               }
@@ -1329,9 +1319,7 @@
       "post": {
         "operationId": "toggleSource",
         "summary": "Переключить источник и обесценить старые события",
-        "tags": [
-          "Администрирование"
-        ],
+        "tags": ["Администрирование"],
         "x-catalog-only": false,
         "security": [
           {
@@ -1369,9 +1357,7 @@
                       "const": true
                     }
                   },
-                  "required": [
-                    "ok"
-                  ],
+                  "required": ["ok"],
                   "additionalProperties": false
                 }
               }
@@ -1761,10 +1747,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "id",
-          "name"
-        ],
+        "required": ["id", "name"],
         "additionalProperties": false
       },
       "City": {
@@ -1846,18 +1829,16 @@
             "type": "boolean",
             "description": "В этом режиме доступны изменения при наличии прав."
           },
+          "notes": {
+            "type": "boolean",
+            "description": "Доступны внешние отметки по городам России."
+          },
           "events": {
             "type": "boolean",
             "description": "Сервер поддерживает поток событий SSE."
           }
         },
-        "required": [
-          "cities",
-          "demo",
-          "routing",
-          "writable",
-          "events"
-        ],
+        "required": ["cities", "demo", "routing", "writable", "events"],
         "additionalProperties": false
       },
       "Status": {
@@ -1877,11 +1858,7 @@
       },
       "Source": {
         "type": "string",
-        "enum": [
-          "operator",
-          "api",
-          "driver"
-        ]
+        "enum": ["operator", "api", "driver"]
       },
       "Outcome": {
         "type": "string",
@@ -1931,11 +1908,7 @@
                 "$ref": "#/components/schemas/Time"
               }
             },
-            "required": [
-              "minor",
-              "currency",
-              "valid_until"
-            ],
+            "required": ["minor", "currency", "valid_until"],
             "additionalProperties": false
           },
           {
@@ -1957,10 +1930,7 @@
                 "$ref": "#/components/schemas/Time"
               }
             },
-            "required": [
-              "minutes",
-              "valid_until"
-            ],
+            "required": ["minutes", "valid_until"],
             "additionalProperties": false
           },
           {
@@ -1991,12 +1961,7 @@
             "pattern": "^\\+?[0-9 -]{5,22}$"
           }
         },
-        "required": [
-          "id",
-          "name",
-          "address",
-          "point"
-        ],
+        "required": ["id", "name", "address", "point"],
         "additionalProperties": false
       },
       "Place": {
@@ -2144,14 +2109,7 @@
             "type": "boolean"
           }
         },
-        "required": [
-          "city",
-          "items",
-          "total",
-          "direct",
-          "server_time",
-          "demo"
-        ],
+        "required": ["city", "items", "total", "direct", "server_time", "demo"],
         "additionalProperties": false
       },
       "Coverage": {
@@ -2202,10 +2160,7 @@
             "$ref": "#/components/schemas/Point"
           }
         },
-        "required": [
-          "city",
-          "fuel"
-        ],
+        "required": ["city", "fuel"],
         "additionalProperties": false
       },
       "Recommendations": {
@@ -2222,10 +2177,7 @@
             "maxItems": 4
           }
         },
-        "required": [
-          "server_time",
-          "items"
-        ],
+        "required": ["server_time", "items"],
         "additionalProperties": false
       },
       "RouteRequest": {
@@ -2245,12 +2197,7 @@
             "const": true
           }
         },
-        "required": [
-          "station_id",
-          "fuel_id",
-          "origin",
-          "consent"
-        ],
+        "required": ["station_id", "fuel_id", "origin", "consent"],
         "additionalProperties": false
       },
       "Route": {
@@ -2275,11 +2222,7 @@
             "description": "Секунды по данным маршрутизатора."
           }
         },
-        "required": [
-          "coordinates",
-          "distance",
-          "duration"
-        ],
+        "required": ["coordinates", "distance", "duration"],
         "additionalProperties": false
       },
       "DriverReport": {
@@ -2312,13 +2255,7 @@
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           }
         },
-        "required": [
-          "station_id",
-          "fuel_id",
-          "outcome",
-          "guest",
-          "event"
-        ],
+        "required": ["station_id", "fuel_id", "outcome", "guest", "event"],
         "additionalProperties": false
       },
       "Withdrawal": {
@@ -2337,10 +2274,7 @@
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           }
         },
-        "required": [
-          "guest",
-          "event"
-        ],
+        "required": ["guest", "event"],
         "additionalProperties": false
       },
       "Manual": {
@@ -2396,11 +2330,7 @@
             "maximum": 180
           }
         },
-        "required": [
-          "station_id",
-          "fuel_id",
-          "status"
-        ],
+        "required": ["station_id", "fuel_id", "status"],
         "additionalProperties": false
       },
       "PartnerEvent": {
@@ -2510,10 +2440,7 @@
                   "$ref": "#/components/schemas/Station"
                 }
               },
-              "required": [
-                "city",
-                "metadata"
-              ],
+              "required": ["city", "metadata"],
               "additionalProperties": false
             }
           },
@@ -2573,30 +2500,17 @@
                       "$ref": "#/components/schemas/Restrictions"
                     }
                   },
-                  "required": [
-                    "status"
-                  ],
+                  "required": ["status"],
                   "additionalProperties": false
                 }
               },
-              "required": [
-                "station",
-                "fuel",
-                "observed",
-                "expires",
-                "body"
-              ],
+              "required": ["station", "fuel", "observed", "expires", "body"],
               "additionalProperties": false
             },
             "maxItems": 25
           }
         },
-        "required": [
-          "items",
-          "cities",
-          "ttl",
-          "history"
-        ],
+        "required": ["items", "cities", "ttl", "history"],
         "additionalProperties": false
       },
       "Moderation": {
@@ -2614,17 +2528,10 @@
           },
           "decision": {
             "type": "string",
-            "enum": [
-              "accepted",
-              "removed"
-            ]
+            "enum": ["accepted", "removed"]
           }
         },
-        "required": [
-          "id",
-          "reason",
-          "decision"
-        ],
+        "required": ["id", "reason", "decision"],
         "additionalProperties": false
       },
       "ToggleSource": {
@@ -2643,11 +2550,7 @@
             "description": "Обрезаются пробелы по краям."
           }
         },
-        "required": [
-          "source",
-          "enabled",
-          "reason"
-        ],
+        "required": ["source", "enabled", "reason"],
         "additionalProperties": false
       },
       "AdminOverview": {
@@ -2679,12 +2582,7 @@
                   "minimum": 0
                 }
               },
-              "required": [
-                "id",
-                "enabled",
-                "latest",
-                "events"
-              ],
+              "required": ["id", "enabled", "latest", "events"],
               "additionalProperties": false
             }
           },
@@ -2708,12 +2606,7 @@
                 },
                 "decision": {
                   "type": "string",
-                  "enum": [
-                    "review",
-                    "accepted",
-                    "removed",
-                    "withdrawn"
-                  ]
+                  "enum": ["review", "accepted", "removed", "withdrawn"]
                 },
                 "body": {
                   "type": "object",
@@ -2725,9 +2618,7 @@
                       "$ref": "#/components/schemas/Status"
                     }
                   },
-                  "required": [
-                    "status"
-                  ],
+                  "required": ["status"],
                   "additionalProperties": false
                 }
               },
@@ -2764,13 +2655,7 @@
                   "$ref": "#/components/schemas/Time"
                 }
               },
-              "required": [
-                "actor",
-                "action",
-                "target",
-                "reason",
-                "created"
-              ],
+              "required": ["actor", "action", "target", "reason", "created"],
               "additionalProperties": false
             },
             "maxItems": 50
@@ -2790,11 +2675,7 @@
                   "$ref": "#/components/schemas/Time"
                 }
               },
-              "required": [
-                "source",
-                "reason",
-                "created"
-              ],
+              "required": ["source", "reason", "created"],
               "additionalProperties": false
             },
             "maxItems": 50
@@ -2806,13 +2687,7 @@
             }
           }
         },
-        "required": [
-          "sources",
-          "reports",
-          "audit",
-          "quarantine",
-          "cities"
-        ],
+        "required": ["sources", "reports", "audit", "quarantine", "cities"],
         "additionalProperties": false
       },
       "Error": {
@@ -2828,9 +2703,7 @@
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           }
         },
-        "required": [
-          "code"
-        ],
+        "required": ["code"],
         "additionalProperties": false
       }
     }

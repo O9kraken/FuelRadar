@@ -29,6 +29,7 @@ import {
   type Outcome,
 } from "../../packages/contracts/index.ts";
 import { MapView, SearchBox, locate } from "./main";
+import { Note, Sources, useNotes } from "./Signals";
 import { read, save, request, useStations, type Index } from "./data";
 type Trip = { id: string; fuel: string; version: string; started: number };
 function StatusLine({ p, city }: { p: Place; city: City }) {
@@ -251,6 +252,11 @@ export function Explorer({
   const [fuel, setFuel] = useState(
     () =>
       trip?.fuel ||
+      city.fuels.find(
+        (f) =>
+          new URLSearchParams(location.search).get("city") === city.id &&
+          new URLSearchParams(location.search).get("fuel") === f.id,
+      )?.id ||
       city.fuels.find((f) => f.id === read("fuel:" + city.country, ""))?.id ||
       "",
   );
@@ -297,6 +303,11 @@ export function Explorer({
   );
   useEffect(() => setPageSize(32), [fuel, query, only, starred, box, range]);
   const available = visible.filter((s) => s.status === "AVAILABLE").length;
+  const { notes, failed: notesFailed } = useNotes(
+    city,
+    fuel,
+    !!index.notes && !index.demo && state === "ready",
+  );
   const origin = user || city.center;
   const matches = useMemo(() => {
     const byTrust = (p: Place) =>
@@ -326,9 +337,10 @@ export function Explorer({
       .sort(
         (a, b) =>
           byTrust(a) - byTrust(b) ||
+          Number(notes.has(b.id)) - Number(notes.has(a.id)) ||
           distance(origin, a.point) - distance(origin, b.point),
       );
-  }, [visible, stars, starred, query, box, only, range, user, origin]);
+  }, [visible, stars, starred, query, box, only, range, user, origin, notes]);
   const best = matches.find((p) => p.status === "AVAILABLE");
   const p =
     (trip ? visible : matches).find((p) => p.id === (trip?.id || selected)) ??
@@ -377,6 +389,11 @@ export function Explorer({
   }
   function selectFuel(id: string) {
     if (trip) return;
+    const url = new URL(location.href);
+    if (url.searchParams.has("fuel")) {
+      url.searchParams.set("fuel", id);
+      history.replaceState(null, "", url.pathname + url.search);
+    }
     save("fuel:" + city.country, id);
     setFuel(id);
     dismiss(false);
@@ -477,7 +494,9 @@ export function Explorer({
           ? "Выберите вид топлива"
           : available
             ? available + " подтверждено из " + city.count + " АЗС"
-            : "Сейчас нет подтверждённых данных";
+            : notes.size
+              ? "Продажа не подтверждена · отметок " + notes.size
+              : "Сейчас нет подтверждённых данных";
   const listOpen = list || (failed && !p);
   const star = p && stars.includes(p.id);
   const details = p && (
@@ -514,6 +533,7 @@ export function Explorer({
       </div>
       <StatusLine p={p} city={city} />
       <div className="address">{p.address}</div>
+      <Note note={notes.get(p.id)} city={city} detail />
       {changed && (
         <strong role="alert" className="warning">
           Данные изменились. Проверьте условия продажи.
@@ -577,6 +597,7 @@ export function Explorer({
               url.search = "";
               url.searchParams.set("city", city.id);
               url.searchParams.set("station", p.id);
+              if (fuel) url.searchParams.set("fuel", fuel);
               navigator.clipboard
                 .writeText(url.href)
                 .then(() => notify("Ссылка скопирована"))
@@ -626,6 +647,7 @@ export function Explorer({
       ) : (
         <p>Для маршрута выберите топливо</p>
       )}
+      {!trip && <Sources city={city} fuel={fuel} station={p} />}
       {trip && !index.demo && (
         <a className="link" href={navigation(p)}>
           Открыть навигатор
@@ -810,6 +832,31 @@ export function Explorer({
               )}
             </div>
           )}
+          {(!p || listOpen) && (
+            <>
+              {notesFailed && (
+                <small>Внешние отметки временно недоступны</small>
+              )}
+              {notes.size > 0 && (
+                <div className="noteBy">
+                  <a
+                    href="https://gde-benzin.ru/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Где бензин
+                  </a>{" "}
+                  · прошлые отметки по городу
+                  {!listOpen && (
+                    <button className="link" onClick={() => showList(true)}>
+                      Показать список
+                    </button>
+                  )}
+                </div>
+              )}
+              <Sources city={city} fuel={fuel} />
+            </>
+          )}
           {!listOpen && details}
           {!listOpen && !p && activeFilter && matches.length === 0 && (
             <button className="link" onClick={clear}>
@@ -831,6 +878,7 @@ export function Explorer({
                     <strong>{s.name}</strong>
                     <span className="address">{s.address}</span>
                     {fuel && <StatusLine p={s} city={city} />}
+                    <Note city={city} note={notes.get(s.id)} />
                   </div>
                   {user && (
                     <small>
