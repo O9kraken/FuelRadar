@@ -5,7 +5,7 @@ import helmet from "helmet";
 import compression from "compression";
 import { rateLimit } from "express-rate-limit";
 import { z } from "zod";
-import { allowed, Failure, lookup, type Context } from "./access.ts";
+import { Failure, lookup, type Context } from "./access.ts";
 import { operations } from "./operations.ts";
 import { cityFeed } from "./signals.ts";
 import { snapshot, pair, key } from "./evidence.ts";
@@ -149,7 +149,9 @@ export function server(db: Db, cities: City[], demo: boolean, dev = false) {
     const city = findCity(params.city);
     const fuel = fuelFor(city, params.fuel);
     const { items, server_time } = await snapshot(db, city, fuel);
-    const direct = items.filter((s) => allowed("api").includes(s.id)).length;
+    const direct = items.filter(
+      (s) => s.source_kind === "api" && s.valid_until !== null,
+    ).length;
     if (req.path === "/coverage") {
       res.json({
         city: city.id,

@@ -1075,6 +1075,192 @@
         }
       }
     },
+    "/api/v1/ingest/{network}": {
+      "post": {
+        "operationId": "ingestNetwork",
+        "summary": "Принять от одной сети одно событие или пакет по согласованному договору",
+        "tags": [
+          "Оператор"
+        ],
+        "description": "Маршрут FuelRadar. Наличие доступа к API сетей не подразумевается. station_id содержит внешний ID согласованной станции, fuel_id — канонический код марки. Подпись покрывает всё тело до 16 КиБ. Для каждой сети выделены собственный ключ и пространство event_id. Положительные данные действуют менее 120 секунд от observed_at. Запрет возрастом от 120 до 600 секунд только снимает более раннее подтверждение. При CLOSED это касается всех марок. При HTTP 207 проверить результат каждого элемента в исходном порядке.",
+        "x-catalog-only": false,
+        "security": [
+          {
+            "Partner": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "network",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "atan",
+                "tes"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Timestamp"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/PartnerEvent"
+                  },
+                  {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 20,
+                    "items": {
+                      "$ref": "#/components/schemas/PartnerEvent"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Повтор события. Новая запись не создана.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControl"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "created": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "created"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Наблюдение записано.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControl"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "created": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "created"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "207": {
+            "description": "Индивидуальные результаты пакета",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "results"
+                  ],
+                  "properties": {
+                    "results": {
+                      "type": "array",
+                      "maxItems": 20,
+                      "minItems": 1,
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "status"
+                        ],
+                        "properties": {
+                          "status": {
+                            "type": "integer",
+                            "enum": [
+                              200,
+                              201,
+                              400,
+                              403,
+                              409,
+                              422
+                            ]
+                          },
+                          "created": {
+                            "type": "boolean"
+                          },
+                          "code": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "413": {
+            "$ref": "#/components/responses/E413"
+          },
+          "415": {
+            "$ref": "#/components/responses/E415"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      }
+    },
     "/api/v1/ingest/partner": {
       "post": {
         "operationId": "ingestPartner",
@@ -1856,6 +2042,10 @@
           "NOT_OFFERED"
         ]
       },
+      "Channel": {
+        "type": "string",
+        "enum": ["operator", "api", "driver", "atan", "tes"]
+      },
       "Source": {
         "type": "string",
         "enum": ["operator", "api", "driver"]
@@ -1995,6 +2185,7 @@
           "status": {
             "$ref": "#/components/schemas/Status"
           },
+          "source_network": { "enum": ["atan", "tes", null] },
           "source_kind": {
             "anyOf": [
               {
@@ -2538,7 +2729,7 @@
         "type": "object",
         "properties": {
           "source": {
-            "$ref": "#/components/schemas/Source"
+            "$ref": "#/components/schemas/Channel"
           },
           "enabled": {
             "type": "boolean"
@@ -2562,7 +2753,7 @@
               "type": "object",
               "properties": {
                 "id": {
-                  "$ref": "#/components/schemas/Source"
+                  "$ref": "#/components/schemas/Channel"
                 },
                 "enabled": {
                   "type": "boolean"
@@ -2666,7 +2857,7 @@
               "type": "object",
               "properties": {
                 "source": {
-                  "$ref": "#/components/schemas/Source"
+                  "$ref": "#/components/schemas/Channel"
                 },
                 "reason": {
                   "type": "string"

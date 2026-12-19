@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
 import { test } from "node:test";
 import fc from "fast-check";
 import { catalogs, connect, getCities, migrate } from "../apps/api/db.ts";
@@ -13,6 +14,12 @@ import {
 import type { SourceKind, Status } from "../packages/contracts/index.ts";
 
 const station = "demo-1";
+Object.assign(process.env, {
+  OPERATOR_STATIONS: station,
+  OPERATOR_TOKEN: randomUUID(),
+  PARTNER_STATIONS: station,
+  PARTNER_SECRET: randomUUID(),
+});
 const fuel = "ai95";
 const epoch = Date.parse("2026-01-30T10:00:00Z");
 
@@ -38,6 +45,13 @@ function event(
 const status = (rows: Evidence[], at = epoch) =>
   resolve(station, fuel, rows, "RUB", at);
 const sale = event("operator", "AVAILABLE");
+
+test("Explicit public sale has no restrictions for the client", () => {
+  const open = event("api", "AVAILABLE");
+  open.body.restrictions = { corporate_only: false };
+  assert.equal(status([open]).status, "AVAILABLE");
+  assert.equal(status([open]).restrictions, null);
+});
 const denial = event("driver", "CONFLICTING", epoch + 1);
 
 test("A price, a tank measurement, and another fuel or station cannot confirm this sale", () => {

@@ -156,6 +156,10 @@ export async function migrate(db: Db, data: Catalog[]) {
     await q(
       "INSERT INTO sources(id) VALUES ('operator'),('api'),('driver') ON CONFLICT DO NOTHING",
     );
+    await q(
+      "INSERT INTO sources(id,enabled) VALUES ('atan',$1),('tes',$1) ON CONFLICT DO NOTHING",
+      [data.length > 0 && data.every((c) => c.id.startsWith("demo-"))],
+    );
   });
 }
 export async function getCities(db: Db, demo: boolean) {

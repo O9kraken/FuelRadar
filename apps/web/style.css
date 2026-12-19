@@ -318,6 +318,8 @@ strong {
   height: 38px;
 }
 .mapHost {
+  container-type: size;
+  overflow: clip;
   grid-row: 3;
   position: relative;
   background: #e6edf2;
@@ -491,7 +493,11 @@ strong {
   text-decoration: none;
   font-weight: 600;
 }
-.explore .bottom:has(.detail .externalNote) {
+.checkSources small {
+  flex-basis: 100%;
+  line-height: 1.4;
+}
+.explore .bottom:has(.detail .externalNote, .detail .checkSources) {
   max-height: 64dvh;
 }
 .summary small,
@@ -867,6 +873,18 @@ dialog select {
   }
   .explore:has(.detail) .tools {
     padding-block: 0;
+  }
+}
+@container (max-height: 145px) {
+  .mapHost .floating {
+    display: flex;
+    left: 8px;
+    right: auto;
+    top: 4px;
+    bottom: auto;
+  }
+  .mapHost .maplibregl-ctrl-top-right {
+    display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {

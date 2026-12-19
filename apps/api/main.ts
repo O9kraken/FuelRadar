@@ -40,7 +40,7 @@ if (demo) {
             station: s.id,
             fuel: fuel.id,
             source,
-            event: randomUUID(),
+            event: "seed:" + randomUUID(),
             observed,
             expires: new Date(+observed + ttl[source]),
             body: {

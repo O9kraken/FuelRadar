@@ -30,9 +30,17 @@ import {
 } from "../../packages/contracts/index.ts";
 import { MapView, SearchBox, locate } from "./main";
 import { Note, Sources, useNotes } from "./Signals";
-import { read, save, request, useStations, type Index } from "./data";
+import {
+  hasDirectStatus,
+  read,
+  save,
+  request,
+  useStations,
+  type Index,
+} from "./data";
 type Trip = { id: string; fuel: string; version: string; started: number };
 function StatusLine({ p, city }: { p: Place; city: City }) {
+  const network = p.source_kind === "api" && p.source_network;
   return (
     <div className={"status " + p.status}>
       <span>
@@ -45,9 +53,11 @@ function StatusLine({ p, city }: { p: Place; city: City }) {
       </span>
       {p.observed_at && (
         <time dateTime={p.observed_at}>
+          {network === "atan" ? "АТАН · " : network === "tes" ? "ТЭС · " : ""}
           {new Date(p.observed_at).toLocaleTimeString("ru", {
             hour: "2-digit",
             minute: "2-digit",
+            second: network ? "2-digit" : undefined,
             timeZone: city.timezone,
           })}
         </time>
@@ -292,11 +302,7 @@ export function Explorer({
   const [route, setRoute] = useState<Route>();
   const [routing, loading] = useState(false);
   const [range, setRange] = useState("");
-  const { items, state, direct, refresh } = useStations(
-    city,
-    fuel,
-    index.events,
-  );
+  const { items, state, refresh } = useStations(city, fuel, index.events);
   const visible = useMemo(
     () =>
       items.filter(
@@ -306,6 +312,7 @@ export function Explorer({
   );
   useEffect(() => setPageSize(32), [fuel, query, only, starred, box, range]);
   const available = visible.filter((s) => s.status === "AVAILABLE").length;
+  const direct = visible.filter(hasDirectStatus).length;
   const { notes, failed: notesFailed } = useNotes(
     city,
     fuel,
@@ -360,6 +367,16 @@ export function Explorer({
     (trip ? visible : matches).find((p) => p.id === (trip?.id || selected)) ??
     (!trip && !dismissed ? best : undefined);
   const changed = trip && p && p.version !== trip.version;
+  const stopped =
+    p &&
+    [
+      "CLOSED",
+      "NOT_OFFERED",
+      "SALE_SUSPENDED",
+      "OUT_OF_STOCK",
+      "CONFLICTING",
+    ].includes(p.status);
+  const checkFirst = p && !trip && ["UNKNOWN", "STALE"].includes(p.status);
   const alternative = matches.find(
     (s) => s.id !== p?.id && s.status === "AVAILABLE",
   );
@@ -513,7 +530,9 @@ export function Explorer({
                 " · наличие отмечали на " +
                 positiveNotes +
                 " АЗС"
-              : "Сейчас нет подтверждённых данных";
+              : direct
+                ? "Продажа " + liveFuel?.name + " не подтверждена"
+                : "Сейчас нет подтверждённых данных";
   const listOpen = list || (failed && !p);
   const star = p && stars.includes(p.id);
   const details = p && (
@@ -552,7 +571,10 @@ export function Explorer({
         <StatusLine p={p} city={city} />
       )}
       <div className="address">{p.address}</div>
-      <Note note={notes.get(p.id)} city={city} detail />
+      {p.status === "UNKNOWN" && (
+        <Note note={notes.get(p.id)} city={city} detail />
+      )}
+      {checkFirst && <Sources city={city} fuel={fuel} station={p} />}
       {changed && (
         <strong role="alert" className="warning">
           Данные изменились. Проверьте условия продажи.
@@ -645,14 +667,26 @@ export function Explorer({
             </>
           ) : (
             <>
-              <button
-                disabled={routing || state !== "ready"}
-                className="primary"
-                onClick={() => void start(p)}
-              >
-                <Navigation />
-                {routing ? "Проверяем…" : "Маршрут"}
-              </button>
+              {stopped ? (
+                <button
+                  className="primary"
+                  onClick={() => {
+                    clear();
+                    showList(true);
+                  }}
+                >
+                  Другие АЗС
+                </button>
+              ) : (
+                <button
+                  disabled={routing || state !== "ready"}
+                  className="primary"
+                  onClick={() => void start(p)}
+                >
+                  <Navigation />
+                  {routing ? "Проверяем…" : "Маршрут"}
+                </button>
+              )}
               <button
                 aria-label="Сообщить о заправке"
                 className="icon secondary"
@@ -666,8 +700,8 @@ export function Explorer({
       ) : (
         <p>Для маршрута выберите топливо</p>
       )}
-      {!trip && <Sources city={city} fuel={fuel} station={p} />}
-      {trip && !index.demo && (
+      {!trip && !checkFirst && <Sources city={city} fuel={fuel} station={p} />}
+      {trip && !stopped && !index.demo && (
         <a className="link" href={navigation(p)}>
           Открыть навигатор
           <ArrowUpRight size={17} />
@@ -829,8 +863,8 @@ export function Explorer({
                 <strong>{statusText}</strong>
                 <small>
                   {city.count} АЗС ·{" "}
-                  {direct > 0 ? direct + " с прямой связью · " : ""}каталог от{" "}
-                  {city.date.split("-").reverse().join(".")}
+                  {direct > 0 ? "свежие данные от " + direct + " АЗС · " : ""}
+                  каталог от {city.date.split("-").reverse().join(".")}
                 </small>
               </div>
               {state === "offline" ? (
@@ -857,7 +891,9 @@ export function Explorer({
               {notesFailed && (
                 <small>Внешние отметки временно недоступны</small>
               )}
-              {notes.size > 0 && (
+              {visible.some(
+                (s) => s.status === "UNKNOWN" && notes.has(s.id),
+              ) && (
                 <div className="noteBy">
                   <a
                     href="https://gde-benzin.ru/"
@@ -900,7 +936,9 @@ export function Explorer({
                     {fuel && !(s.status === "UNKNOWN" && notes.has(s.id)) && (
                       <StatusLine p={s} city={city} />
                     )}
-                    <Note city={city} note={notes.get(s.id)} />
+                    {s.status === "UNKNOWN" && (
+                      <Note city={city} note={notes.get(s.id)} />
+                    )}
                   </div>
                   {user && (
                     <small>

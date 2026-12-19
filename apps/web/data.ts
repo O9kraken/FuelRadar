@@ -63,6 +63,9 @@ export function safePlace(item: Place, at: number): Place {
       item.id !== item.station_id ||
       !item.fuel_id ||
       item.fuel_id === "unspecified" ||
+      (item.source_network != null &&
+        (item.source_kind !== "api" ||
+          !["atan", "tes"].includes(item.source_network))) ||
       !(observed <= received && received < end && end <= observed + ttl) ||
       Object.keys(item.restrictions ?? {}).length
     ) {
@@ -76,6 +79,7 @@ export function safePlace(item: Place, at: number): Place {
         inventory: null,
         observed_at: null,
         source_kind: null,
+        source_network: null,
         reason_codes: ["INVALID_EVIDENCE"],
       };
     }
@@ -100,6 +104,22 @@ export function safePlace(item: Place, at: number): Place {
       item.queue && Date.parse(item.queue.valid_until) > at ? item.queue : null,
   };
 }
+// Use the visible verdict after the local expiry check, even between requests.
+export function hasDirectStatus(p: Place) {
+  return (
+    p.source_kind === "api" &&
+    !!p.valid_until &&
+    p.status !== "UNKNOWN" &&
+    p.status !== "STALE"
+  );
+}
+export function stationPollDelay(
+  direct: boolean,
+  streamOpen: boolean,
+  jitter = Math.random(),
+) {
+  return (direct && !streamOpen ? 10000 : 25000) + jitter * 4000;
+}
 function offline(city: City, fuel: string): Place[] {
   return read<Station[]>("catalog:" + city.id, []).map((s) => ({
     ...s,
@@ -123,7 +143,6 @@ export function useStations(city: City, fuel: string, events = false) {
   const [state, setState] = useState<"loading" | "ready" | "offline">(
     "loading",
   );
-  const [direct, setDirect] = useState(0);
   const batch = useRef<Batch | null>(null);
   const refreshRef = useRef<() => Promise<Place[]>>(async () => []);
   const refresh = useCallback(() => refreshRef.current(), []);
@@ -133,6 +152,7 @@ export function useStations(city: City, fuel: string, events = false) {
       controller: AbortController | undefined;
     let timer: number, expiry: number, source: EventSource | undefined;
     function reset() {
+      clearTimeout(expiry);
       batch.current = null;
       setItems(offline(city, fuel));
       setState(navigator.onLine ? "loading" : "offline");
@@ -172,6 +192,7 @@ export function useStations(city: City, fuel: string, events = false) {
       }
       const wall = Date.now(),
         mono = performance.now();
+      let direct = false;
       try {
         const snapshot = await request<Snapshot>(
           "/stations?city=" + city.id + (fuel ? "&fuel=" + fuel : ""),
@@ -198,6 +219,7 @@ export function useStations(city: City, fuel: string, events = false) {
           offset: Date.parse(snapshot.server_time),
         };
         const visible = show();
+        direct = visible.some(hasDirectStatus);
         save(
           "catalog:" + city.id,
           snapshot.items.map(
@@ -212,7 +234,6 @@ export function useStations(city: City, fuel: string, events = false) {
           ),
         );
         setState("ready");
-        setDirect(snapshot.direct);
         return visible;
       } catch {
         if (!stopped && serial === seq) {
@@ -221,8 +242,14 @@ export function useStations(city: City, fuel: string, events = false) {
         }
         return [];
       } finally {
-        if (!stopped && serial === seq && !document.hidden)
-          timer = window.setTimeout(load, 25000 + Math.random() * 4000);
+        if (!stopped && serial === seq && !document.hidden && navigator.onLine)
+          timer = window.setTimeout(
+            load,
+            stationPollDelay(
+              direct,
+              !!source && source.readyState === EventSource.OPEN,
+            ),
+          );
       }
     }
     function resume() {
@@ -273,5 +300,5 @@ export function useStations(city: City, fuel: string, events = false) {
       window.removeEventListener("online", resume);
     };
   }, [city, fuel, events]);
-  return { items, state, direct, refresh };
+  return { items, state, refresh };
 }

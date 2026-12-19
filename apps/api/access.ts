@@ -4,6 +4,7 @@ import { z } from "zod";
 import type { City, Station } from "../../packages/contracts/index.ts";
 import type { Db, Query } from "./db.ts";
 import { key } from "./evidence.ts";
+import { secret as credential } from "./channels.ts";
 
 export class Failure extends Error {
   status: number;
@@ -25,7 +26,7 @@ export function equal(a: string, b: string) {
   return timingSafeEqual(Buffer.from(hash(a)), Buffer.from(hash(b)));
 }
 export function authorized(req: Request, role: "admin" | "operator") {
-  const secret = process.env[role.toUpperCase() + "_TOKEN"];
+  const secret = credential(role);
   if (
     !secret ||
     secret.length < 32 ||

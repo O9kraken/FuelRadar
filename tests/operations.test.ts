@@ -51,15 +51,24 @@ test("Preview catalog ignores platform parameters and validates filters", async 
   }
   const query = { city: cities[0].id, fuel: "ai95", _route: "api/v1/stations" };
   await read("stations").query(query).expect(400);
-  const res = await request(preview).get(base + "stations")
-    .query({ ...query, limit: 1 }).expect(200);
+  const res = await request(preview)
+    .get(base + "stations")
+    .query({ ...query, limit: 1 })
+    .expect(200);
   assert.equal(res.body.items.length, 1);
   assert.ok(!res.text.includes("_route"));
-  await request(preview).get(base + "coverage").query(query).expect(200);
-  await request(preview).get(base + "stations")
-    .query({ ...query, limit: 0 }).expect(400);
-  await request(preview).get(base + "stations")
-    .query({ ...query, fuel: ["ai95", "ai92"] }).expect(400);
+  await request(preview)
+    .get(base + "coverage")
+    .query(query)
+    .expect(200);
+  await request(preview)
+    .get(base + "stations")
+    .query({ ...query, limit: 0 })
+    .expect(400);
+  await request(preview)
+    .get(base + "stations")
+    .query({ ...query, fuel: ["ai95", "ai92"] })
+    .expect(400);
 });
 const write = (path: string) => request(app).post(base + path);
 const adminView = () =>
@@ -116,7 +125,22 @@ test("Operator and admin views require independent credentials. Sensitive respon
   );
   assert.equal(view.body.ttl, ttl.operator);
   assert.equal(view.body.reports, undefined);
-  assert.equal((await adminView()).body.sources.length, 3);
+  assert.deepEqual(
+    (await adminView()).body.sources.map((s: { id: string }) => s.id).sort(),
+    ["api", "atan", "driver", "operator", "tes"],
+  );
+});
+
+test("Partner secrets can never double as office credentials", async () => {
+  try {
+    process.env.ATAN_PARTNER_SECRET = settings.ADMIN_TOKEN;
+    process.env.TES_PARTNER_SECRET = settings.OPERATOR_TOKEN;
+    await read("admin/overview").set("Authorization", admin).expect(401);
+    await read("operator/stations").set("Authorization", operator).expect(401);
+  } finally {
+    delete process.env.ATAN_PARTNER_SECRET;
+    delete process.env.TES_PARTNER_SECRET;
+  }
 });
 
 test("Station permission, strict schema and cross-site checks run before recording operator evidence", async () => {

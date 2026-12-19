@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { City, FuelNote, Place } from "../../packages/contracts/index.ts";
-import { request } from "./data";
+import { hasDirectStatus, request } from "./data";
 import { ArrowUpRight, Phone } from "lucide-react";
 
 type Feed = {
@@ -210,8 +210,13 @@ export function Sources({
     regional.searchParams.set("fuelTypes", JSON.stringify([pair[0]]));
   const atan = new URL("https://fuel-status.atan.ru/map");
   if (pair) atan.searchParams.set("fuel", pair[1]);
-  const isAtan = /^(атaн|атан|atan)(?:\s|№|$)/i.test(station?.name || "");
-  const isTes = /^(тэс|tes)(?:\s|№|$)/i.test(station?.name || "");
+  const network = station && hasDirectStatus(station) && station.source_network;
+  const isAtan = network
+    ? network === "atan"
+    : /^(атaн|атан|atan)(?:\s|№|$)/i.test(station?.name || "");
+  const isTes = network
+    ? network === "tes"
+    : /^(тэс|tes)(?:\s|№|$)/i.test(station?.name || "");
   const phone = isAtan
     ? "+79789955555"
     : isTes
@@ -219,10 +224,15 @@ export function Sources({
       : station?.phone;
   return (
     <nav className="checkSources" aria-label="Уточнить наличие">
+      {(!station || isAtan) && (
+        <a target="_blank" rel="noopener noreferrer" href={atan.href}>
+          Карта АТАН <ArrowUpRight size={14} />
+        </a>
+      )}
       {phone && (
         <a href={"tel:" + phone}>
           <Phone size={15} />
-          {isAtan ? "Линия АТАН" : isTes ? "Линия ТЭС" : "Позвонить"}
+          {isAtan ? "Линия АТАН" : isTes ? "Поддержка ТЭС" : "Позвонить"}
         </a>
       )}
       <a target="_blank" rel="noopener noreferrer" href={regional.href}>
@@ -233,10 +243,14 @@ export function Sources({
             : "Карта Крыма"}{" "}
         <ArrowUpRight size={14} />
       </a>
-      {(!station || isAtan) && (
-        <a target="_blank" rel="noopener noreferrer" href={atan.href}>
-          Карта АТАН <ArrowUpRight size={14} />
-        </a>
+      {isTes && !network && (
+        <small>ТЭС ограничила показ наличия на своём сайте.</small>
+      )}
+      {isAtan && (
+        <small>
+          {fuel && !pair ? "Карта АТАН откроется без фильтра по марке. " : ""}
+          Проверьте время обновления и способ оплаты.
+        </small>
       )}
     </nav>
   );

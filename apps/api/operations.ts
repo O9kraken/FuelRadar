@@ -1,18 +1,19 @@
 import type { Router } from "express";
-import { createHmac, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import {
   allowed,
   audit,
   authorized,
-  equal,
   Failure,
   hash,
   lookup,
   reason,
   type Context,
 } from "./access.ts";
-import { fromPartner, insert, manual, pair, ttl, webhook } from "./evidence.ts";
+import { ingest } from "./ingest.ts";
+import { networks } from "./channels.ts";
+import { insert, manual, pair, ttl } from "./evidence.ts";
 import { results } from "../../packages/contracts/index.ts";
 import { rateLimit } from "express-rate-limit";
 
@@ -28,7 +29,7 @@ const moderation = z.strictObject({
   reason,
 });
 const switchSource = z.strictObject({
-  source: z.enum(["api", "operator", "driver"]),
+  source: z.enum(["api", "operator", "driver", ...networks]),
   enabled: z.boolean(),
   reason,
 });
@@ -186,85 +187,7 @@ export function operations(router: Router, ctx: Context) {
     changed(city.id);
     res.status(201).json({ valid_until: expires });
   });
-  router.post("/ingest/partner", async (req, res) => {
-    const secret = process.env.PARTNER_SECRET;
-    const stamp = req.get("X-Timestamp") || "";
-    const raw = res.locals.raw;
-    if (
-      !secret ||
-      secret.length < 32 ||
-      !/^\d{10}$/.test(stamp) ||
-      Math.abs(Date.now() - Number(stamp) * 1000) > 60000 ||
-      !raw
-    )
-      throw new Failure(401, "UNAUTHORIZED");
-    const signature = createHmac("sha256", secret)
-      .update(stamp + ".")
-      .update(raw)
-      .digest("hex");
-    if (!equal(signature, req.get("X-Signature") || ""))
-      throw new Failure(401, "UNAUTHORIZED");
-    const input = webhook.parse(req.body);
-    const e = fromPartner(input);
-    e.body.fingerprint = hash(JSON.stringify(input));
-    if (+e.observed > Date.now() || +e.expires <= Date.now())
-      throw new Failure(422, "OBSERVATION_TIME");
-    if (!allowed("api").includes(e.station)) {
-      await db.query(
-        "INSERT INTO quarantine(source,event,reason) VALUES ('api',$1,'UNMAPPED') ON CONFLICT DO NOTHING",
-        [e.event],
-      );
-      throw new Failure(403, "STATION_FORBIDDEN");
-    }
-    const { city } = await lookup(ctx, e.station, e.fuel);
-    const created = await db.tx(async (q) => {
-      const [source] = await q(
-        "SELECT enabled,observed_at>reset_at AS current FROM sources CROSS JOIN (SELECT $1::timestamptz AS observed_at) t WHERE id='api' FOR UPDATE",
-        [e.observed],
-      );
-      if (!source.enabled || !source.current)
-        throw new Failure(409, "SOURCE_DISABLED");
-      const created = await insert(q, e, city.id);
-      if (!created) {
-        const [prior] = await q(
-          "SELECT body->>'fingerprint' AS fingerprint FROM evidence WHERE source='api' AND event=$1",
-          [e.event],
-        );
-        if (prior?.fingerprint === e.body.fingerprint) return false;
-        // Commit the hold before returning an error to the sender.
-        await q(
-          "INSERT INTO quarantine(source,event,reason) VALUES ('api',$1,'EVENT_CONFLICT') ON CONFLICT DO NOTHING",
-          [e.event],
-        );
-        await q(
-          "UPDATE sources SET enabled=false, reset_at=clock_timestamp() WHERE id='api'",
-        );
-        await audit(q, "system", "disable", "api", "EVENT_CONFLICT " + e.event);
-        return null;
-      }
-      if (created && e.body.status === "CLOSED") {
-        for (const fuel of city.fuels)
-          if (fuel.id !== e.fuel)
-            await insert(
-              q,
-              {
-                ...e,
-                event: e.event + ":" + fuel.id,
-                fuel: fuel.id,
-                body: { status: "CLOSED" },
-              },
-              city.id,
-            );
-      }
-      return created;
-    });
-    if (created === null) {
-      changed("*");
-      throw new Failure(409, "EVENT_CONFLICT");
-    }
-    if (created) changed(city.id);
-    res.status(created ? 201 : 200).json({ created });
-  });
+  ingest(router, ctx);
   router.get("/admin/overview", async (req, res) => {
     authorized(req, "admin");
     const offset = z.coerce

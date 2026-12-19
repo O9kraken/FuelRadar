@@ -1,4 +1,5 @@
 import { test, expect, type Page, type Locator } from "@playwright/test";
+import { mkdir, writeFile } from "node:fs/promises";
 import AxeBuilder from "@axe-core/playwright";
 import type { Snapshot } from "../packages/contracts/index.ts";
 
@@ -38,11 +39,28 @@ const shot = async (page: Page, name: string) => {
     if (await page.locator(".maplibregl-canvas").count())
       await page.waitForTimeout(2200);
   }
-  await page.screenshot({
-    path: "docs/screenshots/" + name + ".jpg",
+  const bytes = await page.screenshot({
+    type: "jpeg",
     quality: 87,
     animations: "disabled",
   });
+  await mkdir("docs/screenshots", { recursive: true });
+  // A local synchronization client may briefly hold a previous screenshot.
+  for (let attempt = 0; ; attempt++) {
+    try {
+      await writeFile("docs/screenshots/" + name + ".jpg", bytes);
+      break;
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code;
+      if (
+        process.platform !== "win32" ||
+        attempt >= 4 ||
+        !["EBUSY", "EPERM", "UNKNOWN"].includes(code ?? "")
+      )
+        throw error;
+      await new Promise((resolve) => setTimeout(resolve, 200 * (attempt + 1)));
+    }
+  }
 };
 
 async function visibleButton(button: Locator) {

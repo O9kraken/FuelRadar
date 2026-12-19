@@ -9,6 +9,7 @@ import type {
   Place,
 } from "../../packages/contracts/index.ts";
 import type { Db, Query } from "./db.ts";
+import { channels, type Network } from "./channels.ts";
 
 export const key = z.string().regex(/^[a-zA-Z0-9_-]{1,100}$/);
 export const decision = z.enum([
@@ -45,11 +46,13 @@ export type Evidence = {
   station: string;
   fuel: string;
   source: SourceKind;
+  network?: Network;
   event: string;
   observed: Date;
   expires: Date;
   body: {
     fingerprint?: string;
+    grant?: string;
     status: Status;
     restrictions?: Availability["restrictions"];
     price_minor?: number;
@@ -98,6 +101,10 @@ export function fresh(e: Evidence, now: number) {
 }
 
 const trustedBody = manual.omit({ station_id: true, fuel_id: true }).extend({
+  grant: z
+    .string()
+    .regex(/^[0-9a-f]{64}$/)
+    .optional(),
   fingerprint: z
     .string()
     .regex(/^[0-9a-f]{64}$/)
@@ -121,7 +128,7 @@ function restricted(e: Evidence) {
   return !!(terms?.corporate_only || terms?.max_liters || terms?.payment);
 }
 
-function positive(e: Evidence) {
+export function positive(e: Evidence) {
   return (
     e.source !== "driver" &&
     (e.body.status === "AVAILABLE" || e.body.status === "LOW_STOCK") &&
@@ -271,7 +278,11 @@ export function resolve(
       : null;
   const queueEnd = active ? Math.min(until, +basis.observed + 120000) : 0;
   const ids = basis
-    ? [basis, ...conflicts].map((e) => [e.source, e.event, +e.observed])
+    ? [basis, ...conflicts].map((e) => [
+        e.network ?? e.source,
+        e.event,
+        +e.observed,
+      ])
     : [];
   const version = createHash("sha256")
     .update(JSON.stringify([station, fuel, status, reason, ids, end]))
@@ -282,12 +293,16 @@ export function resolve(
     fuel_id: fuel,
     status,
     source_kind: basis?.source ?? null,
+    ...(basis?.network ? { source_network: basis.network } : {}),
     observed_at: basis?.observed.toISOString() ?? null,
     valid_until: end,
     server_time: new Date(now).toISOString(),
     version,
     reason_codes: [reason],
-    restrictions: terms ?? null,
+    restrictions:
+      terms?.corporate_only || terms?.payment || terms?.max_liters
+        ? terms
+        : null,
     price:
       end && body?.price_minor
         ? { minor: body.price_minor, currency, valid_until: end }
@@ -305,11 +320,11 @@ export function resolve(
 export async function insert(q: Query, e: Evidence, city: string) {
   const rows = await q(
     `INSERT INTO evidence(station,fuel,source,event,kind,observed,expires,body,guest,decision)
- VALUES($1,$2,$3,$4,$3,$5,$6,$7,$8,$9) ON CONFLICT(source,event) DO NOTHING RETURNING id`,
+ VALUES($1,$2,$3,$4,$10,$5,$6,$7,$8,$9) ON CONFLICT(source,event) DO NOTHING RETURNING id`,
     [
       e.station,
       e.fuel,
-      e.source,
+      e.network ?? e.source,
       e.event,
       e.observed,
       e.expires,
@@ -319,6 +334,7 @@ export async function insert(q: Query, e: Evidence, city: string) {
         (e.source === "driver" && e.body.outcome !== "success"
           ? "review"
           : "accepted"),
+      e.source,
     ],
   );
   if (rows.length) await q("INSERT INTO outbox(city) VALUES($1)", [city]);
@@ -331,7 +347,9 @@ export async function snapshot(db: Db, city: City, fuel: string) {
   );
   // Keep every tie at the latest observed_at. Driver purchases and refusals
   // have different credibility, so never let one evict the other from history.
-  const events = await db.query<Evidence>(
+  const events = await db.query<
+    Omit<Evidence, "source"> & { channel: SourceKind | Network }
+  >(
     `WITH history AS (
  SELECT e.*,s.enabled AND e.observed>s.reset_at AS usable,
  dense_rank() OVER (PARTITION BY e.station,e.fuel,e.source,
@@ -339,12 +357,35 @@ export async function snapshot(db: Db, city: City, fuel: string) {
    ORDER BY e.observed DESC) AS position
  FROM evidence e JOIN sources s ON s.id=e.source JOIN stations a ON a.id=e.station
  WHERE a.city=$1 AND a.active AND e.fuel=$2 AND e.decision='accepted')
- SELECT station,fuel,source,event,observed,expires,body,usable,decision,kind,schema_version FROM history
+ SELECT station,fuel,source AS channel,event,observed,expires,body,usable,decision,kind,schema_version FROM history
  WHERE position=1 OR expires>$3`,
     [city.id, fuel, new Date()],
   );
   const byStation = new Map<string, Evidence[]>();
-  for (const e of events) {
+  const config = channels();
+  const operators = (process.env.OPERATOR_STATIONS ?? "").split(",");
+  const operatorEnabled = !!config.secret("operator");
+  for (const { channel, ...row } of events) {
+    const e: Evidence =
+      channel === "atan" || channel === "tes"
+        ? { ...row, network: channel, source: "api" }
+        : { ...row, source: channel };
+    if (e.source === "api") {
+      const permission = config.permission(
+        e.network ?? "api",
+        e.station,
+        e.fuel,
+        e.observed,
+        "station",
+      );
+      if (!permission || permission.grant !== e.body?.grant) e.usable = false;
+    }
+    if (
+      e.source === "operator" &&
+      !(city.id.startsWith("demo-") && e.event.startsWith("seed:")) &&
+      (!operators.includes(e.station) || !operatorEnabled)
+    )
+      e.usable = false;
     const group = byStation.get(e.station) ?? [];
     group.push(e);
     byStation.set(e.station, group);

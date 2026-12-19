@@ -48,11 +48,13 @@ export const labels: Record<Status, string> = {
   NOT_OFFERED: "Не продаётся",
 };
 export type SourceKind = "operator" | "api" | "driver";
+export type SourceNetwork = "atan" | "tes";
 export type Availability = {
   station_id: string;
   fuel_id: string;
   status: Status;
   source_kind: SourceKind | null;
+  source_network?: SourceNetwork | null;
   observed_at: string | null;
   valid_until: string | null;
   server_time: string;

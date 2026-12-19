@@ -22,6 +22,7 @@ import {
   type City,
   type Outcome,
   type SourceKind,
+  type SourceNetwork,
   type Station,
   type Status,
 } from "../../packages/contracts/index.ts";
@@ -51,7 +52,7 @@ type Report = {
 type AdminData = {
   cities: City[];
   sources: {
-    id: SourceKind;
+    id: SourceKind | SourceNetwork;
     enabled: boolean;
     latest: string | null;
     events: number;
@@ -74,6 +75,8 @@ type Submission = {
 type Save = (submissions: Submission[]) => Promise<boolean>;
 const sourceNames = {
   api: "API партнёра",
+  atan: "АТАН",
+  tes: "ТЭС",
   operator: "Сотрудники АЗС",
   driver: "Водители",
 };
@@ -535,7 +538,7 @@ function Admin({ data, save }: { data: AdminData; save: Save }) {
           <article key={source.id + source.enabled}>
             <strong>
               {sourceNames[source.id]} ·{" "}
-              {source.enabled ? "Включён" : "Отключён"}
+              {source.enabled ? "Приём разрешён" : "Приём отключён"}
             </strong>
             <small>
               {source.latest
